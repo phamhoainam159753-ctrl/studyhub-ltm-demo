@@ -7,22 +7,25 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- ================= HEADER PHONG CÁCH COURSERA ================= -->
+  <!-- ================= HEADER PHONG CÁCH COURSERA (2 TẦNG CHỐNG ĐÈ CHỒNG) ================= -->
   <header class="site-header">
-    <div class="container header-inner">
-      <div class="header-left">
-        <button id="btnMobileMenu" class="btn-icon mobile-only" aria-label="Mở menu">☰</button>
-        <a href="#home" class="logo" id="logoLink">
-          <span class="logo-text">Study<strong>Hub</strong></span>
-        </a>
+    <!-- Tầng 1: Thương hiệu, Khám phá, Tìm kiếm & Tài khoản -->
+    <div class="header-topbar">
+      <div class="container header-inner">
+        <div class="header-brand-group">
+          <button id="btnMobileMenu" class="btn-icon mobile-only" aria-label="Mở menu">☰</button>
+          <a href="#home" class="logo" id="logoLink">
+            <span class="logo-text">Study<strong>Hub</strong></span>
+          </a>
 
-        <!-- Dropdown Khám phá chủ đề -->
-        <div class="explore-dropdown" id="exploreDropdown">
-          <button type="button" class="btn btn-outline btn-sm" id="btnExploreMenu">
-            Khám phá ▾
-          </button>
-          <div class="dropdown-menu hidden" id="exploreMenuList">
-            <!-- Render động các chủ đề -->
+          <!-- Dropdown Khám phá chủ đề -->
+          <div class="explore-dropdown" id="exploreDropdown">
+            <button type="button" class="btn btn-outline btn-sm" id="btnExploreMenu">
+              Khám phá ▾
+            </button>
+            <div class="dropdown-menu hidden" id="exploreMenuList">
+              <!-- Render động các chủ đề -->
+            </div>
           </div>
         </div>
 
@@ -37,10 +40,17 @@
           />
           <button type="submit" class="search-submit-btn" aria-label="Tìm kiếm">🔍</button>
         </form>
-      </div>
 
-      <!-- Điều hướng chính & Tài khoản -->
-      <div class="header-right">
+        <!-- Khu vực tài khoản -->
+        <div class="header-actions" id="headerAuthArea">
+          <!-- Render động bởi app.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Tầng 2: Thanh điều hướng Tab gạch chân kiểu Coursera -->
+    <div class="header-subnav">
+      <div class="container">
         <nav class="top-nav" aria-label="Điều hướng chính">
           <ul class="nav-list" id="mainNavList">
             <li><button class="nav-link active" data-tab="home">Trang chủ</button></li>
@@ -59,10 +69,6 @@
             </li>
           </ul>
         </nav>
-
-        <div class="header-actions" id="headerAuthArea">
-          <!-- Render động bởi app.js -->
-        </div>
       </div>
     </div>
   </header>
