@@ -45,13 +45,14 @@
           <a href="resources.html" class="btn btn-outline btn-lg">Khám phá tài liệu</a>
         `;
       } else if (StudyHub.isModerator(user)) {
-        heroBadge.textContent = `🛡️ STUDIO KIỂM DUYỆT • ${user.fullName.toUpperCase()}`;
+        heroBadge.textContent = `🛡️ KIỂM DUYỆT VIÊN • ${user.fullName.toUpperCase()}`;
         heroCta.innerHTML = `
           <a href="admin.html" class="btn btn-primary btn-lg">Mở Trang Kiểm duyệt</a>
           <a href="#discussionsSection" class="btn btn-outline btn-lg">Xem Bảng tin</a>
         `;
       } else {
-        heroBadge.textContent = `✍️ KHÔNG GIAN HỌC TẬP • ${user.fullName.toUpperCase()}`;
+        const goalText = user.onboardingProfile && user.onboardingProfile.goal ? ` • 🎯 ${user.onboardingProfile.goal}` : "";
+        heroBadge.textContent = `✍️ ${user.fullName.toUpperCase()}${goalText}`;
         heroCta.innerHTML = `
           <a href="#discussionsSection" class="btn btn-primary btn-lg">Thảo luận ngay</a>
           <a href="resources.html" class="btn btn-outline btn-lg">Kho Tài nguyên</a>

@@ -1,13 +1,12 @@
 /**
- * data.js - Quản lý cấu trúc dữ liệu mẫu & các hàm dùng chung trên localStorage
- * Phụ trách: Thành viên B (Nam) - Phần A: Khởi tạo hệ thống & Dữ liệu mẫu
+ * data.js - Quản lý dữ liệu mẫu & các hàm dùng chung trên localStorage
  *
- * 4 khóa (key) chính trong localStorage theo thống nhất của nhóm:
+ * 4 khóa (key) chính trong localStorage:
  *  - studyhub_users        : Danh sách tài khoản (role: 'user' | 'mod')
  *  - studyhub_current_user : Tài khoản đang đăng nhập (null = Khách thăm)
  *  - studyhub_posts        : Danh sách bài thảo luận
  *  - studyhub_resources    : Danh sách tài liệu học tập
- * Khóa bổ sung cho Phần D (Báo cáo, Tin nhắn, Nhật ký kiểm duyệt):
+ * Khóa bổ sung:
  *  - studyhub_reports, studyhub_messages, studyhub_mod_logs
  */
 
@@ -30,6 +29,68 @@ const TOPICS = [
 ];
 
 const SEED_USERS = [
+  // 2 tài khoản kiểm duyệt chính của 2 thành viên + 1 tài khoản admin test chung
+  {
+    id: "u_mod_nam",
+    username: "hoainam",
+    password: "123456",
+    fullName: "Hoài Nam",
+    email: "hoainam@studyhub.edu.vn",
+    major: "Công nghệ thông tin",
+    bio: "Quản trị & Kiểm duyệt nội dung cộng đồng StudyHub.",
+    role: "mod",
+    friends: ["u_mod_manh", "u1", "u2"],
+    friendRequests: [],
+    friendRequestsSent: [],
+    savedPosts: [],
+    sharedNotifications: [],
+    onboardingProfile: {
+      goal: "Nâng cao kỹ năng làm đồ án",
+      roles: ["Frontend Developer", "Fullstack Web"],
+      skills: ["HTML5 & Semantic", "CSS Flexbox & Grid", "JavaScript & DOM"],
+      currentTitle: "Sinh viên năm 3",
+      educationLevel: "Đại học (Cử nhân)"
+    }
+  },
+  {
+    id: "u_mod_manh",
+    username: "duymanh",
+    password: "123456",
+    fullName: "Nguyễn Duy Mạnh",
+    email: "duymanh@studyhub.edu.vn",
+    major: "Công nghệ thông tin",
+    bio: "Quản trị & Kiểm duyệt hệ thống thảo luận StudyHub.",
+    role: "mod",
+    friends: ["u_mod_nam", "u1", "u2"],
+    friendRequests: [],
+    friendRequestsSent: [],
+    savedPosts: [],
+    sharedNotifications: [],
+    onboardingProfile: {
+      goal: "Nâng cao kỹ năng làm đồ án",
+      roles: ["Backend / Mạng máy tính", "Fullstack Web"],
+      skills: ["JavaScript & DOM", "LocalStorage", "Git & GitHub"],
+      currentTitle: "Sinh viên năm 3",
+      educationLevel: "Đại học (Cử nhân)"
+    }
+  },
+  {
+    id: "u_mod_admin",
+    username: "admin",
+    password: "123456",
+    fullName: "Admin Kiểm duyệt",
+    email: "admin@studyhub.edu.vn",
+    major: "Kiểm duyệt hệ thống",
+    bio: "Tài khoản kiểm duyệt dùng chung để kiểm thử nhanh chức năng duyệt bài và xử lý báo cáo.",
+    role: "mod",
+    friends: [],
+    friendRequests: [],
+    friendRequestsSent: [],
+    savedPosts: [],
+    sharedNotifications: [],
+    onboardingProfile: null
+  },
+  // Các tài khoản Người đăng bài (role: 'user')
   {
     id: "u1",
     username: "minhanh",
@@ -39,11 +100,18 @@ const SEED_USERS = [
     major: "Công nghệ thông tin",
     bio: "Sinh viên năm 3 yêu thích Web Frontend, Flexbox và JavaScript thuần.",
     role: "user",
-    friends: ["u2"],
-    friendRequests: ["u3"], // Lời mời kết bạn đang chờ nhận
+    friends: ["u2", "u_mod_nam", "u_mod_manh"],
+    friendRequests: ["u3"],
     friendRequestsSent: [],
     savedPosts: ["p1"],
-    sharedNotifications: []
+    sharedNotifications: [],
+    onboardingProfile: {
+      goal: "Ôn tập thi & vấn đáp cuối kỳ",
+      roles: ["Frontend Developer"],
+      skills: ["CSS Flexbox & Grid", "Responsive Design"],
+      currentTitle: "Sinh viên năm 3",
+      educationLevel: "Đại học (Cử nhân)"
+    }
   },
   {
     id: "u2",
@@ -52,9 +120,9 @@ const SEED_USERS = [
     fullName: "Phạm Hoàng Nam",
     email: "hoangnam@student.edu.vn",
     major: "Kỹ thuật phần mềm",
-    bio: "Đang ôn tập DOM Event và LocalStorage cho đồ án cuối kỳ Lập trình mạng.",
+    bio: "Đang ôn tập DOM Event và LocalStorage cho đồ án cuối kỳ.",
     role: "user",
-    friends: ["u1"],
+    friends: ["u1", "u_mod_nam", "u_mod_manh"],
     friendRequests: [],
     friendRequestsSent: [],
     savedPosts: [],
@@ -66,7 +134,8 @@ const SEED_USERS = [
         note: "Nam xem slide CSS Flexbox này nhé, dễ hiểu lắm!",
         createdAt: "2026-12-08T10:00:00"
       }
-    ]
+    ],
+    onboardingProfile: null
   },
   {
     id: "u3",
@@ -81,22 +150,8 @@ const SEED_USERS = [
     friendRequests: [],
     friendRequestsSent: ["u1"],
     savedPosts: [],
-    sharedNotifications: []
-  },
-  {
-    id: "u4",
-    username: "mod_thayhung",
-    password: "123456",
-    fullName: "TS. Lê Quang Hùng",
-    email: "hunglq@university.edu.vn",
-    major: "Giảng viên / Kiểm duyệt viên",
-    bio: "Phụ trách kiểm duyệt nội dung học thuật và hỗ trợ sinh viên môn Lập trình mạng.",
-    role: "mod", // Người kiểm duyệt
-    friends: ["u1", "u2"],
-    friendRequests: [],
-    friendRequestsSent: [],
-    savedPosts: [],
-    sharedNotifications: []
+    sharedNotifications: [],
+    onboardingProfile: null
   }
 ];
 
@@ -113,7 +168,7 @@ const SEED_POSTS = [
     modNote: "",
     mediaType: "image",
     mediaUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=70",
-    likes: ["u2", "u3", "u4"],
+    likes: ["u2", "u3", "u_mod_nam"],
     dislikes: [],
     createdAt: "2026-12-09T09:15:00",
     comments: [
@@ -147,7 +202,7 @@ const SEED_POSTS = [
     modNote: "",
     mediaType: "video",
     mediaUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    likes: ["u1", "u4"],
+    likes: ["u1", "u_mod_manh"],
     dislikes: [],
     createdAt: "2026-12-09T14:20:00",
     comments: []
@@ -158,7 +213,7 @@ const SEED_POSTS = [
     title: "[Nhóm bạn thân] Lịch ôn tập vấn đáp HTML, CSS, JS thuần tuần này",
     topic: "Hỏi đáp Đồ án",
     content:
-      "Bài này mình để chế độ Friends để chỉ bạn bè trong danh sách mới nhìn thấy. Tối thứ 5 lúc 20h mình và Nam cùng rà soát lại phần DOM Event và Form validation nhé!",
+      "Bài này mình để chế độ Friends để chỉ bạn bè trong danh sách mới nhìn thấy. Tối thứ 5 lúc 20h chúng ta cùng rà soát lại phần DOM Event và Form validation nhé!",
     scope: "friends",
     status: "approved",
     modNote: "",
@@ -216,9 +271,9 @@ const SEED_RESOURCES = [
     modNote: "",
     url: "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout",
     localPath: "D:\\Study\\Lập trình mạng\\Tuần 4 - Display, Position  Flexbox.pdf",
-    description: "Tài liệu chính thức môn Lập trình mạng hướng dẫn Display, Position và Flexbox chia layout hiện đại.",
-    helpfulBy: ["u2", "u4"],
-    savedBy: ["u1", "u2", "u4"],
+    description: "Tài liệu chính thức hướng dẫn Display, Position và Flexbox chia layout hiện đại.",
+    helpfulBy: ["u2", "u_mod_nam"],
+    savedBy: ["u1", "u2", "u_mod_nam"],
     createdAt: "2026-12-05T08:00:00"
   },
   {
@@ -233,13 +288,13 @@ const SEED_RESOURCES = [
     url: "https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage",
     localPath: "D:\\Study\\Lập trình mạng\\Xử lý form js và local.pdf",
     description: "Tổng hợp cách lấy dữ liệu Form HTML bằng JavaScript, kiểm tra hợp lệ và lưu trữ xuống LocalStorage.",
-    helpfulBy: ["u1", "u3", "u4"],
+    helpfulBy: ["u1", "u3", "u_mod_manh"],
     savedBy: ["u2"],
     createdAt: "2026-12-06T11:30:00"
   },
   {
     id: "r3",
-    authorId: "u4",
+    authorId: "u_mod_nam",
     title: "Slide 03 CSS & 04 JS Update - Tài liệu ôn tập trọng tâm",
     topic: "JavaScript & DOM",
     type: "Slide",
@@ -291,22 +346,15 @@ const SEED_MESSAGES = [
     id: "m1",
     fromId: "u2",
     toId: "u1",
-    text: "Minh Anh ơi, phần kiểm duyệt bài viết mình test bằng tài khoản mod_thayhung nhé!",
+    text: "Minh Anh ơi, tối nay tụi mình ôn lại phần DOM Event nha!",
     createdAt: "2026-12-09T21:00:00"
-  },
-  {
-    id: "m2",
-    fromId: "u1",
-    toId: "u2",
-    text: "Ok Nam, mình đã tạo sẵn bài pending của Thu Hà để thầy/mod bấm duyệt thử luôn rồi.",
-    createdAt: "2026-12-09T21:05:00"
   }
 ];
 
 const SEED_MOD_LOGS = [
   {
     id: "log1",
-    modId: "u4",
+    modId: "u_mod_manh",
     action: "Duyệt tài liệu",
     targetTitle: "Slide 03 CSS & 04 JS Update",
     createdAt: "2026-12-07T15:05:00"
@@ -318,13 +366,26 @@ const StudyHub = {
   KEYS,
   TOPICS,
 
-  /**
-   * Khởi tạo dữ liệu mẫu vào localStorage nếu chưa tồn tại.
-   */
   initSeedData() {
     if (!localStorage.getItem(KEYS.USERS)) {
       localStorage.setItem(KEYS.USERS, JSON.stringify(SEED_USERS));
+    } else {
+      // Đảm bảo luôn có 3 tài khoản kiểm duyệt (hoainam, duymanh, admin) nếu dữ liệu cũ thiếu
+      try {
+        const currentUsers = JSON.parse(localStorage.getItem(KEYS.USERS)) || [];
+        let changed = false;
+        SEED_USERS.forEach((seedU) => {
+          if (seedU.role === "mod" && !currentUsers.some((u) => u.username === seedU.username)) {
+            currentUsers.unshift(seedU);
+            changed = true;
+          }
+        });
+        if (changed) localStorage.setItem(KEYS.USERS, JSON.stringify(currentUsers));
+      } catch {
+        localStorage.setItem(KEYS.USERS, JSON.stringify(SEED_USERS));
+      }
     }
+
     if (!localStorage.getItem(KEYS.POSTS)) {
       localStorage.setItem(KEYS.POSTS, JSON.stringify(SEED_POSTS));
     }
@@ -365,52 +426,24 @@ const StudyHub = {
     localStorage.setItem(key, JSON.stringify(data));
   },
 
-  getUsers() {
-    return this.getList(KEYS.USERS);
-  },
-  saveUsers(list) {
-    this.saveList(KEYS.USERS, list);
-  },
+  getUsers() { return this.getList(KEYS.USERS); },
+  saveUsers(list) { this.saveList(KEYS.USERS, list); },
 
-  getPosts() {
-    return this.getList(KEYS.POSTS);
-  },
-  savePosts(list) {
-    this.saveList(KEYS.POSTS, list);
-  },
+  getPosts() { return this.getList(KEYS.POSTS); },
+  savePosts(list) { this.saveList(KEYS.POSTS, list); },
 
-  getResources() {
-    return this.getList(KEYS.RESOURCES);
-  },
-  saveResources(list) {
-    this.saveList(KEYS.RESOURCES, list);
-  },
+  getResources() { return this.getList(KEYS.RESOURCES); },
+  saveResources(list) { this.saveList(KEYS.RESOURCES, list); },
 
-  getReports() {
-    return this.getList(KEYS.REPORTS);
-  },
-  saveReports(list) {
-    this.saveList(KEYS.REPORTS, list);
-  },
+  getReports() { return this.getList(KEYS.REPORTS); },
+  saveReports(list) { this.saveList(KEYS.REPORTS, list); },
 
-  getMessages() {
-    return this.getList(KEYS.MESSAGES);
-  },
-  saveMessages(list) {
-    this.saveList(KEYS.MESSAGES, list);
-  },
+  getMessages() { return this.getList(KEYS.MESSAGES); },
+  saveMessages(list) { this.saveList(KEYS.MESSAGES, list); },
 
-  getModLogs() {
-    return this.getList(KEYS.MOD_LOGS);
-  },
-  saveModLogs(list) {
-    this.saveList(KEYS.MOD_LOGS, list);
-  },
+  getModLogs() { return this.getList(KEYS.MOD_LOGS); },
+  saveModLogs(list) { this.saveList(KEYS.MOD_LOGS, list); },
 
-  /**
-   * Lấy người dùng đang đăng nhập (luôn đồng bộ mới nhất từ studyhub_users).
-   * Trả về null nếu là Khách thăm.
-   */
   getCurrentUser() {
     this.initSeedData();
     const raw = localStorage.getItem(KEYS.CURRENT_USER);
@@ -452,9 +485,6 @@ const StudyHub = {
     );
   },
 
-  /**
-   * Kiểm tra quyền xem một bài thảo luận hoặc tài liệu theo phạm vi & trạng thái duyệt.
-   */
   canViewItem(item, currentUser) {
     const isAuthor = currentUser && item.authorId === currentUser.id;
     const isMod = this.isModerator(currentUser);
@@ -497,7 +527,9 @@ const StudyHub = {
 
   getInitials(fullName) {
     if (!fullName) return "?";
-    const parts = fullName.trim().split(/\s+/);
+    const cleaned = fullName.replace(/[^\p{L}\p{N}\s]/gu, "").trim();
+    if (!cleaned) return "?";
+    const parts = cleaned.split(/\s+/);
     return parts[parts.length - 1][0].toUpperCase();
   },
 
@@ -557,8 +589,8 @@ const StudyHub = {
   },
 
   /**
-   * Render Header & Thanh điều hướng dùng chung cho tất cả các trang HTML.
-   * @param {string} activePage - 'home' | 'detail' | 'resources' | 'profile' | 'admin' | 'auth'
+   * Render Header & Thanh điều hướng dùng chung.
+   * Bấm vào Avatar / Tên tài khoản sẽ xổ ra menu: Thông tin cá nhân, Bài đăng của tôi, Kết nối bạn bè, Kiểm duyệt (nếu mod), Đăng xuất.
    */
   renderSharedHeader(activePage) {
     const headerEl = document.getElementById("siteHeader");
@@ -612,11 +644,37 @@ const StudyHub = {
                   <a href="auth.html?mode=register" class="btn btn-primary btn-sm">Tham gia miễn phí</a>
                 `
                 : `
-                  <a href="profile.html" class="user-pill" style="text-decoration:none;color:inherit;" title="${isMod ? "Người kiểm duyệt" : "Người đăng bài"}">
-                    <span class="avatar">${this.getInitials(user.fullName)}</span>
-                    <span style="font-size:0.84rem;font-weight:700;">${this.escapeHTML(user.fullName)}</span>
-                  </a>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btnSharedLogout">Đăng xuất</button>
+                  <div class="account-dropdown" id="accountDropdown">
+                    <button type="button" class="user-pill user-pill-btn" id="btnAccountMenu" aria-expanded="false">
+                      <span class="avatar">${this.getInitials(user.fullName)}</span>
+                      <span class="user-pill-name">${this.escapeHTML(user.fullName)}</span>
+                      <span style="font-size:0.75rem;color:var(--text-muted);">▾</span>
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-right hidden" id="accountMenuList">
+                      <div class="dropdown-user-header">
+                        <strong>${this.escapeHTML(user.fullName)}</strong>
+                        <span class="post-time">${isMod ? "🛡️ Người kiểm duyệt" : "✍️ Thành viên"}</span>
+                      </div>
+                      <hr class="dropdown-divider" />
+                      <a class="dropdown-item" href="profile.html"><span>👤 Xem thông tin cá nhân</span></a>
+                      <a class="dropdown-item" href="profile.html#myPostsSection"><span>📝 Bài đăng của tôi</span></a>
+                      <a class="dropdown-item" href="profile.html#friendsSection">
+                        <span>🤝 Kết nối bạn bè</span>
+                        ${friendBadgeCount > 0 ? `<span class="badge-pill">${friendBadgeCount}</span>` : ""}
+                      </a>
+                      <a class="dropdown-item" href="onboarding.html"><span>🎯 Định hướng học tập</span></a>
+                      ${
+                        isMod
+                          ? `<a class="dropdown-item" href="admin.html"><span>🛡️ Trung tâm Kiểm duyệt</span>${modBadgeCount > 0 ? `<span class="badge-pill badge-danger">${modBadgeCount}</span>` : ""}</a>`
+                          : ""
+                      }
+                      <hr class="dropdown-divider" />
+                      <button type="button" class="dropdown-item dropdown-item-danger" id="btnSharedLogout">
+                        <span>🚪 Đăng xuất</span>
+                      </button>
+                    </div>
+                  </div>
                 `
             }
           </div>
@@ -633,8 +691,8 @@ const StudyHub = {
                 user
                   ? `
                     <li>
-                      <a href="profile.html" class="nav-link ${activePage === "profile" ? "active" : ""}">
-                        👤 Cá nhân & Kết nối ${friendBadgeCount > 0 ? `<span class="badge-pill">${friendBadgeCount}</span>` : ""}
+                      <a href="profile.html#friendsSection" class="nav-link ${activePage === "profile" ? "active" : ""}">
+                        🤝 Bạn bè ${friendBadgeCount > 0 ? `<span class="badge-pill">${friendBadgeCount}</span>` : ""}
                       </a>
                     </li>
                   `
@@ -657,18 +715,38 @@ const StudyHub = {
       </div>
     `;
 
-    // Gắn sự kiện cho Header dùng chung
+    // Dropdown Khám phá
     const btnExplore = document.getElementById("btnExploreMenu");
     const exploreMenu = document.getElementById("exploreMenuList");
     if (btnExplore && exploreMenu) {
       btnExplore.addEventListener("click", (e) => {
         e.stopPropagation();
         exploreMenu.classList.toggle("hidden");
-      });
-      document.addEventListener("click", (e) => {
-        if (!e.target.closest("#exploreDropdown")) exploreMenu.classList.add("hidden");
+        const accMenu = document.getElementById("accountMenuList");
+        if (accMenu) accMenu.classList.add("hidden");
       });
     }
+
+    // Dropdown Tài khoản (Avatar / Tên)
+    const btnAccount = document.getElementById("btnAccountMenu");
+    const accountMenu = document.getElementById("accountMenuList");
+    if (btnAccount && accountMenu) {
+      btnAccount.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = !accountMenu.classList.contains("hidden");
+        accountMenu.classList.toggle("hidden");
+        btnAccount.setAttribute("aria-expanded", String(!isOpen));
+        if (exploreMenu) exploreMenu.classList.add("hidden");
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (exploreMenu && !e.target.closest("#exploreDropdown")) exploreMenu.classList.add("hidden");
+      if (accountMenu && !e.target.closest("#accountDropdown")) {
+        accountMenu.classList.add("hidden");
+        if (btnAccount) btnAccount.setAttribute("aria-expanded", "false");
+      }
+    });
 
     const btnMobile = document.getElementById("btnMobileMenu");
     const topNav = document.getElementById("sharedTopNav");
@@ -684,7 +762,6 @@ const StudyHub = {
       });
     }
 
-    // Tìm kiếm toàn cục: nếu không ở index/resources thì điều hướng kèm ?q=
     const searchForm = document.getElementById("globalSearchForm");
     const searchInput = document.getElementById("globalSearchInput");
     const urlParams = new URLSearchParams(window.location.search);
@@ -695,9 +772,7 @@ const StudyHub = {
       searchForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const q = searchInput.value.trim();
-        if (activePage === "resources") {
-          window.dispatchEvent(new CustomEvent("studyhub:search", { detail: q }));
-        } else if (activePage === "home") {
+        if (activePage === "resources" || activePage === "home") {
           window.dispatchEvent(new CustomEvent("studyhub:search", { detail: q }));
         } else {
           window.location.href = `index.html?q=${encodeURIComponent(q)}`;
@@ -706,9 +781,6 @@ const StudyHub = {
     }
   },
 
-  /**
-   * Tạo và mở Modal Báo cáo nội dung vi phạm dùng chung (Phần D).
-   */
   openReportModal(targetType, targetId, targetTitle) {
     const user = this.getCurrentUser();
     if (!user) {

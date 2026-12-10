@@ -48,7 +48,9 @@ const Auth = {
       friendRequests: [],
       friendRequestsSent: [],
       savedPosts: [],
-      sharedNotifications: []
+      sharedNotifications: [],
+      onboardingCompleted: false,
+      onboardingProfile: null
     };
 
     users.push(newUser);
@@ -121,6 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
       registerError.classList.remove("hidden");
       return;
     }
-    window.location.href = "index.html";
+    // Chuyển sang bước hỏi định hướng học tập giống Coursera (người dùng có thể chọn hoặc Skip)
+    window.location.href = "onboarding.html";
   });
 });

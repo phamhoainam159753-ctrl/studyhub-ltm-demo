@@ -232,13 +232,59 @@ a:hover {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg);
-  max-width: 210px;
+  max-width: 220px;
 }
 
-.user-pill span:last-child {
+.user-pill-btn {
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.user-pill-btn:hover {
+  background: var(--surface-soft);
+  border-color: var(--primary);
+}
+
+.user-pill-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.account-dropdown {
+  position: relative;
+}
+
+.dropdown-menu-right {
+  left: auto;
+  right: 0;
+  width: 260px;
+}
+
+.dropdown-user-header {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+}
+
+.dropdown-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+
+.dropdown-item-danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.dropdown-item-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 /* Tầng 2: Sub-navigation kiểu Coursera Underline Tabs */
@@ -1382,9 +1428,9 @@ a:hover {
 
 @media (max-width: 480px) {
   .user-pill {
-    padding: 3px;
+    padding: 3px 8px 3px 3px;
   }
-  .user-pill span:last-child {
+  .user-pill-name {
     display: none;
   }
 }
@@ -1401,4 +1447,279 @@ a:hover {
 .auth-card {
   width: 100%;
   max-width: 480px;
+}
+
+/* ================= COURSERA ONBOARDING 5 BƯỚC (onboarding.html) ================= */
+.onboarding-body {
+  background: #ffffff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.onboarding-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.onboarding-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 20px 100px;
+  max-width: 920px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.ob-step-label {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.ob-title {
+  margin: 0 0 8px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.ob-subtitle {
+  margin: 0 0 28px;
+  font-size: 0.98rem;
+  color: var(--text-muted);
+}
+
+/* Bước 1: 4 Thẻ mục tiêu giống ảnh mẫu Coursera */
+.ob-goals-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+  max-width: 820px;
+}
+
+.ob-goal-card {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transition: all 0.16s ease;
+  font-family: inherit;
+}
+
+.ob-goal-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-hover);
+}
+
+.ob-goal-card.selected {
+  border: 2px solid var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.ob-goal-art {
+  width: 100%;
+  height: 112px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0056d2 0%, #1a73e8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.3rem;
+  color: #fff;
+}
+
+.ob-goal-text {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+/* Search input trong Onboarding */
+.ob-search-box {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.ob-search-box:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.ob-search-box input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+/* Bước 2: Lưới Vai trò có icon màu + dấu cộng */
+.ob-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 780px;
+}
+
+.ob-role-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.ob-role-card:hover {
+  border-color: var(--primary);
+}
+
+.ob-role-card.selected {
+  border: 2px solid var(--primary);
+  background: var(--primary-soft);
+}
+
+.ob-role-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-role-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.ob-role-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Bước 3: Lưới Kỹ năng */
+.ob-skills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 680px;
+}
+
+.ob-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.ob-skill-chip:hover {
+  border-color: var(--primary);
+}
+
+.ob-skill-chip.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* Bước 5: Danh sách trình độ bo tròn xếp dọc */
+.ob-edu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.ob-edu-pill {
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.ob-edu-pill:hover {
+  border-color: var(--primary);
+}
+
+.ob-edu-pill.selected {
+  border: 2px solid var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.ob-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-top: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 40;
+}
+
+@media (max-width: 768px) {
+  .ob-goals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ob-roles-grid {
+    grid-template-columns: 1fr;
+  }
 }

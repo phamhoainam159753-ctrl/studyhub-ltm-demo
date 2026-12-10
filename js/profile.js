@@ -87,7 +87,7 @@
         </section>
 
         <section class="card">
-          <h2 class="card-title">📊 Bảng thống kê hoạt động</h2>
+          <h2 class="card-title">📊 Bảng thống kê & Định hướng</h2>
           <div class="table-responsive">
             <table class="data-table">
               <thead>
@@ -106,11 +106,31 @@
               </tbody>
             </table>
           </div>
+
+          <div style="margin-top:14px;padding:12px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <strong>🎯 Định hướng học tập</strong>
+              <a href="onboarding.html" class="btn btn-outline btn-xs">${user.onboardingProfile ? "Cập nhật" : "Thiết lập"}</a>
+            </div>
+            ${
+              user.onboardingProfile
+                ? `
+              <div class="post-time">
+                ${user.onboardingProfile.goal ? `<div>• Mục tiêu: <strong>${StudyHub.escapeHTML(user.onboardingProfile.goal)}</strong></div>` : ""}
+                ${user.onboardingProfile.roles && user.onboardingProfile.roles.length ? `<div>• Hướng học: ${StudyHub.escapeHTML(user.onboardingProfile.roles.join(", "))}</div>` : ""}
+                ${user.onboardingProfile.skills && user.onboardingProfile.skills.length ? `<div>• Kỹ năng: ${StudyHub.escapeHTML(user.onboardingProfile.skills.join(", "))}</div>` : ""}
+                ${user.onboardingProfile.currentTitle ? `<div>• Vị trí hiện tại: ${StudyHub.escapeHTML(user.onboardingProfile.currentTitle)}</div>` : ""}
+                ${user.onboardingProfile.educationLevel ? `<div>• Trình độ: ${StudyHub.escapeHTML(user.onboardingProfile.educationLevel)}</div>` : ""}
+              </div>
+            `
+                : `<div class="post-time">Bạn đã bỏ qua bước thiết lập mục tiêu (có thể thiết lập bất cứ lúc nào).</div>`
+            }
+          </div>
         </section>
       </div>
 
       <!-- Hàng 2: Kết nối bạn bè & Nhắn tin -->
-      <div class="grid-2" style="margin-bottom:18px;">
+      <div class="grid-2" id="friendsSection" style="margin-bottom:18px;">
         <div class="stack-list">
           ${
             incomingReqs.length > 0
@@ -252,7 +272,7 @@
       </div>
 
       <!-- Hàng 3: Bài viết của tôi & Nội dung đã lưu -->
-      <div class="grid-2">
+      <div class="grid-2" id="myPostsSection">
         <section class="card">
           <h2 class="card-title">📝 Bài thảo luận của tôi (${myPosts.length})</h2>
           <ul class="compact-list">

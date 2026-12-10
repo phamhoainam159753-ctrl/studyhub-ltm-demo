@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiết lập Định hướng Học tập — StudyHub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="onboarding-body" data-page="onboarding">
+  <header class="onboarding-header">
+    <a href="index.html" class="logo">Study<strong>Hub</strong></a>
+    <button type="button" class="btn btn-ghost btn-sm" id="btnSkipOnboarding" style="color:var(--primary);">
+      Bỏ qua (Skip)
+    </button>
+  </header>
+
+  <main class="onboarding-main" id="onboardingMain">
+    <!-- Nội dung 5 bước render động bởi js/onboarding.js -->
+  </main>
+
+  <footer class="ob-footer" id="onboardingFooter">
+    <button type="button" class="btn btn-outline hidden" id="btnObBack">← Quay lại</button>
+    <button type="button" class="btn btn-ghost" id="btnObStepSkip">Bỏ qua bước này</button>
+    <button type="button" class="btn btn-primary" id="btnObNext">Tiếp theo →</button>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/onboarding.js"></script>
+</body>
+</html>
