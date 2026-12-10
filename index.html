@@ -3,123 +3,208 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StudyHub - Cộng đồng Thảo luận & Chia sẻ Tài nguyên Học tập</title>
+  <title>StudyHub — Nền tảng Học tập, Thảo luận & Chia sẻ Tài nguyên</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- ================= HEADER & THANH ĐIỀU HƯỚNG ================= -->
+  <!-- ================= HEADER PHONG CÁCH COURSERA ================= -->
   <header class="site-header">
     <div class="container header-inner">
-      <div class="brand">
+      <div class="header-left">
         <button id="btnMobileMenu" class="btn-icon mobile-only" aria-label="Mở menu">☰</button>
-        <a href="#feed" class="logo" id="logoLink">
-          <span class="logo-badge">SH</span>
+        <a href="#home" class="logo" id="logoLink">
           <span class="logo-text">Study<strong>Hub</strong></span>
         </a>
+
+        <!-- Dropdown Khám phá chủ đề -->
+        <div class="explore-dropdown" id="exploreDropdown">
+          <button type="button" class="btn btn-outline btn-sm" id="btnExploreMenu">
+            Khám phá ▾
+          </button>
+          <div class="dropdown-menu hidden" id="exploreMenuList">
+            <!-- Render động các chủ đề -->
+          </div>
+        </div>
+
+        <!-- Thanh tìm kiếm trung tâm -->
+        <form class="search-bar" id="globalSearchForm" role="search">
+          <label for="globalSearchInput" class="sr-only">Tìm kiếm nội dung</label>
+          <input
+            type="search"
+            id="globalSearchInput"
+            placeholder="Bạn muốn tìm tài liệu, câu hỏi thảo luận gì?"
+            autocomplete="off"
+          />
+          <button type="submit" class="search-submit-btn" aria-label="Tìm kiếm">🔍</button>
+        </form>
       </div>
 
-      <!-- Thanh tìm kiếm toàn cục -->
-      <form class="search-bar" id="globalSearchForm" role="search">
-        <label for="globalSearchInput" class="sr-only">Tìm kiếm bài thảo luận hoặc tài liệu</label>
-        <input
-          type="search"
-          id="globalSearchInput"
-          placeholder="Tìm bài thảo luận, tài liệu, chủ đề (VD: HTML, DOM, Flexbox)..."
-          autocomplete="off"
-        />
-        <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
-      </form>
+      <!-- Điều hướng chính & Tài khoản -->
+      <div class="header-right">
+        <nav class="top-nav" aria-label="Điều hướng chính">
+          <ul class="nav-list" id="mainNavList">
+            <li><button class="nav-link active" data-tab="home">Trang chủ</button></li>
+            <li><button class="nav-link" data-tab="feed">Thảo luận</button></li>
+            <li><button class="nav-link" data-tab="resources">Tài liệu</button></li>
+            <li class="hidden" id="navFriendsItem">
+              <button class="nav-link" data-tab="friends">Kết nối <span class="badge-pill hidden" id="navFriendBadge">0</span></button>
+            </li>
+            <li class="hidden" id="navProfileItem">
+              <button class="nav-link" data-tab="profile">Cá nhân</button>
+            </li>
+            <li class="hidden" id="navModItem">
+              <button class="nav-link nav-mod" data-tab="moderator">
+                🛡️ Kiểm duyệt <span class="badge-pill badge-danger hidden" id="navModBadge">0</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
 
-      <!-- Khu vực tài khoản người dùng -->
-      <div class="header-actions" id="headerAuthArea">
-        <!-- Render động bởi auth.js -->
+        <div class="header-actions" id="headerAuthArea">
+          <!-- Render động bởi app.js -->
+        </div>
       </div>
     </div>
-
-    <!-- Navigation chính -->
-    <nav class="main-nav" aria-label="Điều hướng chính">
-      <div class="container nav-inner">
-        <ul class="nav-list" id="mainNavList">
-          <li><button class="nav-link active" data-tab="feed">💬 Thảo luận</button></li>
-          <li><button class="nav-link" data-tab="resources">📚 Tài liệu</button></li>
-          <li><button class="nav-link" data-tab="friends">🤝 Kết nối <span class="badge-pill hidden" id="navFriendBadge">0</span></button></li>
-          <li><button class="nav-link" data-tab="profile">👤 Cá nhân</button></li>
-          <li class="hidden" id="navModItem">
-            <button class="nav-link nav-mod" data-tab="moderator">
-              🛡️ Kiểm duyệt <span class="badge-pill badge-danger hidden" id="navModBadge">0</span>
-            </button>
-          </li>
-        </ul>
-        <div class="nav-meta">
-          <span id="roleIndicator" class="role-chip role-guest">Khách thăm</span>
-        </div>
-      </div>
-    </nav>
   </header>
 
-  <!-- ================= KHUNG NỘI DUNG CHÍNH ================= -->
-  <div class="container layout-grid">
-    <!-- SIDEBAR TRÁI: Bộ lọc chủ đề & Giới thiệu nhanh -->
-    <aside class="sidebar-left" id="sidebarLeft">
-      <section class="card">
-        <h2 class="card-title">🏷️ Chủ đề học tập</h2>
-        <ul class="topic-list" id="topicFilterList">
-          <!-- Render động -->
-        </ul>
-      </section>
+  <!-- ================= NỘI DUNG CHÍNH (CHIA THEO TỪNG VIEW SẠCH SẼ) ================= -->
+  <main class="main-wrapper" id="mainContent">
 
-      <section class="card">
-        <h2 class="card-title">🎥 Video hướng dẫn nổi bật</h2>
-        <figure class="media-figure">
-          <video controls preload="metadata" class="sidebar-video" poster="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=600&q=60">
-            <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4" />
-            Trình duyệt của bạn không hỗ trợ thẻ video HTML5.
-          </video>
-          <figcaption>Video minh họa kỹ năng trình bày & chia sẻ học liệu số.</figcaption>
-        </figure>
-      </section>
+    <!-- VIEW 1: TRANG CHỦ KHÁM PHÁ (LANDING PAGE KIỂU COURSERA) -->
+    <section id="tab-home" class="tab-panel">
+      <!-- Hero Section -->
+      <div class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <span class="hero-eyebrow" id="heroRoleBadge">CỘNG ĐỒNG HỌC TẬP SỐ • LẬP TRÌNH MẠNG</span>
+            <h1>Học hỏi không giới hạn, chia sẻ tri thức cùng nhau</h1>
+            <p class="hero-desc">
+              Đặt câu hỏi kỹ thuật, trao đổi lời giải bài tập, chia sẻ tài liệu học tập chất lượng và kết nối cùng bạn học & giảng viên trên một nền tảng gọn gàng, trực quan.
+            </p>
+            <div class="hero-cta" id="heroCtaArea">
+              <!-- Render động theo vai trò -->
+            </div>
+            <div class="hero-stats-inline" id="heroStatsInline">
+              <!-- Render động số liệu tóm tắt -->
+            </div>
+          </div>
 
-      <section class="card">
-        <details open>
-          <summary class="card-title summary-toggle">ℹ️ Hướng dẫn nhanh</summary>
-          <ol class="guide-list">
-            <li><strong>Khách thăm:</strong> Xem tự do các bài thảo luận và tài liệu <em>Public</em>.</li>
-            <li><strong>Thành viên:</strong> Đăng bài, chia sẻ tài liệu, bình luận, kết bạn & lưu tài liệu.</li>
-            <li><strong>Kiểm duyệt viên:</strong> Duyệt nội dung, xử lý báo cáo & xem thống kê hệ thống.</li>
-          </ol>
-          <button id="btnResetDemoData" class="btn btn-outline btn-xs full-width" title="Khôi phục lại dữ liệu mẫu ban đầu">
-            🔄 Khôi phục dữ liệu mẫu
-          </button>
-        </details>
-      </section>
-    </aside>
-
-    <!-- CỘT CHÍNH: Nội dung theo từng tab -->
-    <main class="main-content" id="mainContent">
-      <!-- Banner thông báo cho khách thăm -->
-      <div id="guestBanner" class="alert-banner hidden">
-        <div>
-          <strong>Bạn đang xem với tư cách Khách thăm.</strong>
-          <span>Đăng nhập hoặc đăng ký để đăng bài thảo luận, chia sẻ tài liệu, bình luận và kết bạn!</span>
-        </div>
-        <div class="alert-actions">
-          <button class="btn btn-primary btn-sm" id="btnBannerLogin">Đăng nhập</button>
-          <button class="btn btn-outline btn-sm" id="btnBannerRegister">Đăng ký</button>
+          <div class="hero-visual">
+            <figure class="hero-figure">
+              <img
+                src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80"
+                alt="Sinh viên cùng thảo luận và chia sẻ tài liệu học tập"
+              />
+              <figcaption>Không gian trao đổi bài tập & tài liệu môn Lập trình mạng</figcaption>
+            </figure>
+          </div>
         </div>
       </div>
 
-      <!-- TAB 1: THẢO LUẬN -->
-      <section id="tab-feed" class="tab-panel active">
-        <div class="section-header">
+      <!-- Thanh chủ đề nổi bật -->
+      <section class="category-strip">
+        <div class="container">
+          <div class="strip-header">
+            <h2>Chủ đề học tập trọng tâm</h2>
+            <button class="btn btn-ghost btn-sm" id="btnViewAllTopics">Xem tất cả →</button>
+          </div>
+          <div class="category-pills" id="homeTopicPills">
+            <!-- Render động -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Khu vực Tài liệu nổi bật (Card Grid 3-4 cột kiểu Coursera) -->
+      <section class="home-section">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <h2>📚 Tài liệu được quan tâm & hữu ích nhất</h2>
+              <p class="subtitle">Giáo trình, slide bài giảng và mã nguồn mẫu được cộng đồng đánh giá cao.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" data-goto-tab="resources">Xem kho tài liệu →</button>
+          </div>
+          <div class="coursera-grid" id="homeFeaturedResources">
+            <!-- Render tối đa 4 card nổi bật -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Khu vực Thảo luận mới & Video giới thiệu -->
+      <section class="home-section home-section-alt">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <h2>💬 Thảo luận nổi bật gần đây</h2>
+              <p class="subtitle">Những câu hỏi và kinh nghiệm thực hành đang được trao đổi sôi nổi.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" data-goto-tab="feed">Vào diễn đàn →</button>
+          </div>
+          <div class="coursera-grid-3" id="homeFeaturedPosts">
+            <!-- Render tối đa 3 card thảo luận nổi bật -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Phân chia 3 tác nhân & Video minh họa -->
+      <section class="home-section">
+        <div class="container roles-showcase-grid">
+          <div class="roles-info">
+            <h2>Mô hình 3 tác nhân rõ ràng</h2>
+            <p class="subtitle">Mỗi vai trò có không gian làm việc và quyền hạn riêng biệt, bảo đảm chất lượng học thuật.</p>
+            <ol class="role-steps-list">
+              <li>
+                <strong>Khách thăm (Guest):</strong> Khám phá tự do trang chủ, đọc các bài thảo luận và tài liệu ở chế độ <em>Public</em>.
+              </li>
+              <li>
+                <strong>Người đăng bài (Member):</strong> Đăng/sửa bài thảo luận (<em>Public / Friends / Only Me</em>), bình luận kèm ảnh/video, chia sẻ & lưu tài liệu, kết bạn và thống kê cá nhân.
+              </li>
+              <li>
+                <strong>Người kiểm duyệt (Moderator):</strong> Truy cập Studio Kiểm duyệt để duyệt nội dung chờ, yêu cầu chỉnh sửa, xử lý báo cáo vi phạm và theo dõi thống kê hệ thống.
+              </li>
+            </ol>
+            <div class="action-group" style="margin-top:16px;">
+              <button id="btnResetDemoData" class="btn btn-outline btn-sm">🔄 Khôi phục dữ liệu mẫu</button>
+            </div>
+          </div>
+
+          <div class="roles-media card">
+            <h3 class="card-title">🎥 Video giới thiệu kỹ năng học liệu số</h3>
+            <figure class="media-figure">
+              <video controls preload="metadata" class="sidebar-video" poster="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=70">
+                <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4" />
+                Trình duyệt không hỗ trợ thẻ video HTML5.
+              </video>
+              <figcaption>Minh họa thẻ <code>&lt;video&gt;</code> & <code>&lt;figure&gt;</code> trong HTML5.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- VIEW 2: DIỄN ĐÀN THẢO LUẬN -->
+    <section id="tab-feed" class="tab-panel hidden">
+      <div class="container page-container">
+        <div class="section-header-row">
           <div>
-            <h1>Diễn đàn Thảo luận</h1>
-            <p class="subtitle">Đặt câu hỏi, trao đổi lời giải và kết nối cùng cộng đồng học tập.</p>
+            <h1>💬 Diễn đàn Thảo luận</h1>
+            <p class="subtitle">Đặt câu hỏi, trao đổi lời giải và phản hồi trực tiếp với thành viên khác.</p>
           </div>
           <button id="btnOpenCreatePost" class="btn btn-primary">+ Tạo bài thảo luận</button>
         </div>
 
-        <!-- Thanh lọc & sắp xếp bài thảo luận -->
         <div class="toolbar card">
+          <div class="filter-group">
+            <label for="postTopicSelect">Chủ đề:</label>
+            <select id="postTopicSelect">
+              <option value="all">Tất cả chủ đề</option>
+              <option value="HTML & Form">HTML & Form</option>
+              <option value="CSS & Responsive">CSS & Responsive</option>
+              <option value="JavaScript & DOM">JavaScript & DOM</option>
+              <option value="LocalStorage & API">LocalStorage & API</option>
+              <option value="Hỏi đáp Đồ án">Hỏi đáp Đồ án</option>
+            </select>
+          </div>
           <div class="filter-group">
             <label for="postSortSelect">Sắp xếp:</label>
             <select id="postSortSelect">
@@ -138,29 +223,42 @@
               <option value="only_me">Only Me</option>
             </select>
           </div>
-          <button id="btnClearFilters" class="btn btn-ghost btn-sm">Xóa bộ lọc</button>
+          <button id="btnClearFilters" class="btn btn-ghost btn-sm">Đặt lại</button>
         </div>
 
         <div id="postsContainer" class="stack-list">
-          <!-- Danh sách bài thảo luận render bằng JS -->
+          <!-- Render danh sách bài thảo luận gọn gàng -->
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- TAB 2: TÀI LIỆU -->
-      <section id="tab-resources" class="tab-panel hidden">
-        <div class="section-header">
+    <!-- VIEW 3: KHO TÀI LIỆU -->
+    <section id="tab-resources" class="tab-panel hidden">
+      <div class="container page-container">
+        <div class="section-header-row">
           <div>
-            <h1>Kho Tài liệu Học tập</h1>
-            <p class="subtitle">Tài nguyên môn Lập trình mạng và kiến thức nền tảng được cộng đồng chia sẻ.</p>
+            <h1>📚 Kho Tài liệu Học tập</h1>
+            <p class="subtitle">Tìm kiếm, lọc, lưu và chia sẻ giáo trình, slide, mã nguồn môn Lập trình mạng.</p>
           </div>
           <button id="btnOpenShareResource" class="btn btn-primary">+ Chia sẻ tài liệu</button>
         </div>
 
         <div class="toolbar card">
           <div class="filter-group">
-            <label for="resourceTypeFilter">Loại:</label>
+            <label for="resTopicSelect">Chủ đề:</label>
+            <select id="resTopicSelect">
+              <option value="all">Tất cả chủ đề</option>
+              <option value="HTML & Form">HTML & Form</option>
+              <option value="CSS & Responsive">CSS & Responsive</option>
+              <option value="JavaScript & DOM">JavaScript & DOM</option>
+              <option value="LocalStorage & API">LocalStorage & API</option>
+              <option value="Hỏi đáp Đồ án">Hỏi đáp Đồ án</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="resourceTypeFilter">Định dạng:</label>
             <select id="resourceTypeFilter">
-              <option value="all">Tất cả loại</option>
+              <option value="all">Tất cả</option>
               <option value="PDF">PDF / Giáo trình</option>
               <option value="Slide">Slide bài giảng</option>
               <option value="Code">Mã nguồn / Bài tập</option>
@@ -187,109 +285,95 @@
           </div>
         </div>
 
-        <div id="resourcesGrid" class="resource-grid">
-          <!-- Danh sách tài liệu render bằng JS -->
+        <div id="resourcesGrid" class="coursera-grid-3">
+          <!-- Render card tài liệu kiểu Coursera -->
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- TAB 3: KẾT NỐI BẠN BÈ -->
-      <section id="tab-friends" class="tab-panel hidden">
-        <div class="section-header">
+    <!-- VIEW 4: KẾT NỐI BẠN BÈ -->
+    <section id="tab-friends" class="tab-panel hidden">
+      <div class="container page-container">
+        <div class="section-header-row">
           <div>
-            <h1>Kết nối Cộng đồng</h1>
-            <p class="subtitle">Kết bạn, trao đổi trực tiếp và chia sẻ tài liệu riêng tư cùng bạn bè.</p>
+            <h1>🤝 Kết nối Cộng đồng</h1>
+            <p class="subtitle">Quản lý bạn bè, thảo luận trực tiếp và chia sẻ tài liệu riêng tư.</p>
           </div>
         </div>
-        <div id="friendsContainer">
-          <!-- Render động bởi app.js -->
-        </div>
-      </section>
+        <div id="friendsContainer"></div>
+      </div>
+    </section>
 
-      <!-- TAB 4: CÁ NHÂN & THỐNG KÊ -->
-      <section id="tab-profile" class="tab-panel hidden">
-        <div class="section-header">
+    <!-- VIEW 5: CÁ NHÂN & THỐNG KÊ -->
+    <section id="tab-profile" class="tab-panel hidden">
+      <div class="container page-container">
+        <div class="section-header-row">
           <div>
-            <h1>Hồ sơ & Thống kê Cá nhân</h1>
-            <p class="subtitle">Quản lý thông tin tài khoản, bài viết, tài liệu đã chia sẻ và nội dung đã lưu.</p>
+            <h1>👤 Hồ sơ & Thống kê Cá nhân</h1>
+            <p class="subtitle">Cập nhật thông tin tài khoản, quản lý bài viết, tài liệu và nội dung đã lưu.</p>
           </div>
         </div>
-        <div id="profileContainer">
-          <!-- Render động bởi app.js -->
-        </div>
-      </section>
+        <div id="profileContainer"></div>
+      </div>
+    </section>
 
-      <!-- TAB 5: KIỂM DUYỆT & THỐNG KÊ HỆ THỐNG (CHỈ MODERATOR) -->
-      <section id="tab-moderator" class="tab-panel hidden">
-        <div class="section-header">
+    <!-- VIEW 6: STUDIO KIỂM DUYỆT (CHỈ MODERATOR) -->
+    <section id="tab-moderator" class="tab-panel hidden">
+      <div class="container page-container">
+        <div class="section-header-row">
           <div>
-            <h1>Trung tâm Kiểm duyệt & Điều hành</h1>
-            <p class="subtitle">Kiểm tra nội dung chờ duyệt, xử lý báo cáo vi phạm và theo dõi hoạt động hệ thống.</p>
+            <h1>🛡️ Trung tâm Kiểm duyệt & Điều hành Hệ thống</h1>
+            <p class="subtitle">Kiểm duyệt nội dung chờ, xử lý báo cáo vi phạm và theo dõi thống kê hoạt động cộng đồng.</p>
           </div>
         </div>
-        <div id="moderatorContainer">
-          <!-- Render động bởi app.js -->
-        </div>
-      </section>
-    </main>
+        <div id="moderatorContainer"></div>
+      </div>
+    </section>
 
-    <!-- SIDEBAR PHẢI: Nội dung quan tâm & Thống kê nhanh -->
-    <aside class="sidebar-right">
-      <section class="card">
-        <h2 class="card-title">🔥 Chủ đề được quan tâm</h2>
-        <div id="trendingTopicsBox" class="trending-list">
-          <!-- Render động -->
-        </div>
-      </section>
-
-      <section class="card">
-        <h2 class="card-title">⭐ Nội dung hữu ích nhất</h2>
-        <ul id="helpfulContentList" class="compact-list">
-          <!-- Render động -->
-        </ul>
-      </section>
-
-      <section class="card">
-        <h2 class="card-title">📊 Thống kê cộng đồng</h2>
-        <table class="mini-table">
-          <thead>
-            <tr>
-              <th>Chỉ số</th>
-              <th>Số lượng</th>
-            </tr>
-          </thead>
-          <tbody id="communityStatsBody">
-            <!-- Render động -->
-          </tbody>
-        </table>
-      </section>
-    </aside>
-  </div>
+  </main>
 
   <!-- ================= FOOTER ================= -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>StudyHub</strong> — Dự án cuối kỳ môn Lập trình mạng (HTML, CSS, JavaScript thuần).</p>
-      <p class="footer-note">Hỗ trợ đầy đủ 3 tác nhân: Khách thăm • Người đăng bài • Người kiểm duyệt.</p>
+      <div>
+        <strong>StudyHub</strong> — Nền tảng Thảo luận & Chia sẻ Tài nguyên Học tập (HTML, CSS, JavaScript thuần).
+      </div>
+      <div class="footer-note">
+        Hỗ trợ 3 tác nhân: Khách thăm • Người đăng bài • Người kiểm duyệt.
+      </div>
     </div>
   </footer>
 
-  <!-- ================= CÁC MODAL (FORM TƯƠNG TÁC) ================= -->
+  <!-- ================= CÁC MODAL TƯƠNG TÁC ================= -->
+
+  <!-- Modal Chi tiết Bài thảo luận & Bình luận (giúp feed gọn như Coursera) -->
+  <div id="postDetailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="postDetailTitle">
+    <div class="modal-backdrop" data-close-modal="postDetailModal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="postDetailTitle">Chi tiết bài thảo luận</h2>
+        <button class="btn-icon" data-close-modal="postDetailModal" aria-label="Đóng">✕</button>
+      </div>
+      <div id="postDetailBody" class="modal-body">
+        <!-- Render động nội dung bài + bình luận + trả lời -->
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Đăng nhập / Đăng ký -->
   <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-backdrop" data-close-modal="authModal"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 id="authModalTitle">Đăng nhập StudyHub</h2>
+        <h2 id="authModalTitle">Tham gia StudyHub</h2>
         <button class="btn-icon" data-close-modal="authModal" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body">
         <div class="auth-tabs">
           <button class="auth-tab-btn active" id="tabBtnLogin">Đăng nhập</button>
-          <button class="auth-tab-btn" id="tabBtnRegister">Đăng ký tài khoản</button>
+          <button class="auth-tab-btn" id="tabBtnRegister">Đăng ký miễn phí</button>
         </div>
 
-        <!-- Form Đăng nhập -->
         <form id="loginForm" class="stack-form">
           <div class="form-group">
             <label for="loginUsername">Tên đăng nhập</label>
@@ -303,16 +387,15 @@
           <button type="submit" class="btn btn-primary full-width">Đăng nhập</button>
 
           <fieldset class="demo-accounts-box">
-            <legend>Đăng nhập nhanh (Tài khoản mẫu)</legend>
+            <legend>Đăng nhập nhanh theo tác nhân (Demo)</legend>
             <div class="quick-login-grid">
-              <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="minhanh">👤 Minh Anh (Người đăng)</button>
+              <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="minhanh">👤 Minh Anh (Người đăng bài)</button>
               <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="hoangnam">👤 Hoàng Nam (Bạn bè)</button>
               <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="mod_thayhung">🛡️ Thầy Hùng (Kiểm duyệt)</button>
             </div>
           </fieldset>
         </form>
 
-        <!-- Form Đăng ký -->
         <form id="registerForm" class="stack-form hidden">
           <div class="form-group">
             <label for="regFullName">Họ và tên</label>
@@ -353,7 +436,7 @@
         <input type="hidden" id="editPostId" />
         <div class="form-group">
           <label for="postTitle">Tiêu đề bài thảo luận *</label>
-          <input type="text" id="postTitle" required placeholder="VD: Làm sao phân biệt Flexbox và CSS Grid khi chia layout?" />
+          <input type="text" id="postTitle" required placeholder="VD: Làm sao phân biệt Flexbox và CSS Grid?" />
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -444,7 +527,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="resUrl">Đường dẫn tài liệu (URL / Đường dẫn học liệu) *</label>
+          <label for="resUrl">Đường dẫn tài liệu *</label>
           <input type="text" id="resUrl" required placeholder="https://... hoặc D:\Study\Lập trình mạng\..." />
         </div>
         <div class="form-group">
@@ -467,9 +550,7 @@
         <h2 id="viewResourceTitle">Chi tiết tài liệu</h2>
         <button class="btn-icon" data-close-modal="viewResourceModal" aria-label="Đóng">✕</button>
       </div>
-      <div id="viewResourceBody" class="modal-body">
-        <!-- Render động -->
-      </div>
+      <div id="viewResourceBody" class="modal-body"></div>
     </div>
   </div>
 
@@ -522,7 +603,6 @@
   <!-- Toast thông báo -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- Nạp các module JavaScript thuần theo đúng thứ tự phụ thuộc -->
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/auth.js"></script>

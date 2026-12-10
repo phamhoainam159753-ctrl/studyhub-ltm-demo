@@ -1,20 +1,12 @@
 /**
- * app.js - Logic điều khiển chính của nền tảng StudyHub (JavaScript thuần)
- * Bao gồm:
- *  - Điều hướng tab & lọc theo chủ đề / tìm kiếm
- *  - Quản lý Bài thảo luận (Tạo, Sửa, Xóa, Phạm vi hiển thị, Like/Dislike, Bình luận + Media + Reply)
- *  - Quản lý Chia sẻ tài liệu (Chia sẻ, Lọc, Sắp xếp, Lưu, Mở xem, Đánh dấu hữu ích, Gửi cho bạn bè)
- *  - Quản lý Kết nối bạn bè (Gửi/Chấp nhận/Từ chối lời mời, Nhắn tin trao đổi)
- *  - Quản lý Hồ sơ & Thống kê cá nhân
- *  - Trung tâm Kiểm duyệt & Theo dõi hệ thống (dành cho Moderator)
+ * app.js - Logic điều khiển chính của StudyHub (Phong cách Coursera + 3 tác nhân tách biệt)
  */
 
 (function () {
   "use strict";
 
-  // Trạng thái giao diện hiện tại
   const state = {
-    activeTab: "feed",
+    activeTab: "home", // home | feed | resources | friends | profile | moderator
     selectedTopic: "all",
     searchQuery: "",
     postSort: "newest",
@@ -22,7 +14,8 @@
     resType: "all",
     resSort: "newest",
     resScope: "all",
-    activeChatFriendId: null
+    activeChatFriendId: null,
+    openDetailPostId: null
   };
 
   const TOPICS = [
@@ -67,9 +60,7 @@
     toast.className = `toast ${type === "success" ? "toast-success" : type === "error" ? "toast-error" : ""}`;
     toast.textContent = message;
     container.appendChild(toast);
-    setTimeout(() => {
-      toast.remove();
-    }, 3200);
+    setTimeout(() => toast.remove(), 3200);
   }
 
   function openModal(id) {
@@ -78,6 +69,9 @@
 
   function closeModal(id) {
     $(id).classList.add("hidden");
+    if (id === "postDetailModal") {
+      state.openDetailPostId = null;
+    }
   }
 
   function scopeLabel(scope) {
@@ -93,37 +87,26 @@
   }
 
   function findUser(db, userId) {
-    return db.users.find((u) => u.id === userId) || { fullName: "Người dùng ẩn", username: "unknown", role: "user" };
+    return db.users.find((u) => u.id === userId) || { fullName: "Thành viên", username: "unknown", role: "user" };
   }
 
-  /**
-   * Kiểm tra người dùng hiện tại có được phép xem một bài viết / tài liệu hay không.
-   */
   function canViewItem(item, currentUser, db) {
     const isAuthor = currentUser && item.authorId === currentUser.id;
     const isMod = Auth.isModerator(currentUser);
 
-    // Nếu chưa duyệt hoặc cần sửa: chỉ tác giả hoặc người kiểm duyệt mới thấy
     if (item.status !== "approved") {
       return isAuthor || isMod;
     }
-
     if (item.scope === "public") return true;
     if (!currentUser) return false;
     if (isAuthor) return true;
-
     if (item.scope === "friends") {
       const author = findUser(db, item.authorId);
       return Array.isArray(author.friends) && author.friends.includes(currentUser.id);
     }
-
-    // only_me
     return false;
   }
 
-  /**
-   * Bắt buộc đăng nhập trước khi thực hiện tương tác của thành viên.
-   */
   function requireLogin(actionText) {
     const db = Storage.getDB();
     const user = Auth.getCurrentUser(db);
@@ -135,9 +118,6 @@
     return { db, user };
   }
 
-  /**
-   * Render thẻ media (ảnh, video MP4 hoặc iframe YouTube) an toàn.
-   */
   function renderMediaHTML(mediaType, mediaUrl, isComment = false) {
     if (!mediaType || mediaType === "none" || !mediaUrl) return "";
     const safeUrl = escapeHTML(mediaUrl.trim());
@@ -146,9 +126,7 @@
     if (mediaType === "image") {
       return `<div class="${wrapperClass}"><img src="${safeUrl}" alt="Hình ảnh đính kèm" loading="lazy" /></div>`;
     }
-
     if (mediaType === "video") {
-      // Hỗ trợ link YouTube (chuyển sang embed) hoặc video mp4 trực tiếp
       if (safeUrl.includes("youtube.com/watch?v=")) {
         const vidId = safeUrl.split("v=")[1].split("&")[0];
         return `<div class="${wrapperClass}"><iframe src="https://www.youtube.com/embed/${vidId}" allowfullscreen title="Video đính kèm"></iframe></div>`;
@@ -161,7 +139,6 @@
         <div class="${wrapperClass}">
           <video controls preload="metadata">
             <source src="${safeUrl}" type="video/mp4" />
-            Trình duyệt không hỗ trợ phát video này.
           </video>
         </div>
       `;
@@ -169,19 +146,28 @@
     return "";
   }
 
-  // ================= RENDER HEADER & SIDEBARS =================
+  // ================= HEADER & PHÂN QUYỀN 3 TÁC NHÂN =================
   function renderHeaderAndNav() {
     const db = Storage.getDB();
     const user = Auth.getCurrentUser(db);
     const authArea = $("headerAuthArea");
-    const roleChip = $("roleIndicator");
+    const navFriendsItem = $("navFriendsItem");
+    const navProfileItem = $("navProfileItem");
     const navModItem = $("navModItem");
-    const guestBanner = $("guestBanner");
+
+    // Dropdown Khám phá
+    $("exploreMenuList").innerHTML = [
+      `<button type="button" class="dropdown-item" data-explore-topic="all"><span>🌐 Tất cả chủ đề</span><span>→</span></button>`,
+      ...TOPICS.map(
+        (t) => `<button type="button" class="dropdown-item" data-explore-topic="${escapeHTML(t)}"><span>${escapeHTML(t)}</span><span>→</span></button>`
+      )
+    ].join("");
 
     if (!user) {
+      // TÁC NHÂN 1: KHÁCH THĂM
       authArea.innerHTML = `
-        <button class="btn btn-outline btn-sm" id="btnHeaderLogin">Đăng nhập</button>
-        <button class="btn btn-primary btn-sm" id="btnHeaderRegister">Đăng ký</button>
+        <button class="btn btn-ghost btn-sm" id="btnHeaderLogin">Đăng nhập</button>
+        <button class="btn btn-primary btn-sm" id="btnHeaderRegister">Tham gia miễn phí</button>
       `;
       $("btnHeaderLogin").addEventListener("click", () => {
         switchAuthTab("login");
@@ -192,32 +178,31 @@
         openModal("authModal");
       });
 
-      roleChip.className = "role-chip role-guest";
-      roleChip.textContent = "Khách thăm (Chỉ xem Public)";
+      navFriendsItem.classList.add("hidden");
+      navProfileItem.classList.add("hidden");
       navModItem.classList.add("hidden");
-      guestBanner.classList.remove("hidden");
-      $("navFriendBadge").classList.add("hidden");
     } else {
       const isMod = Auth.isModerator(user);
       authArea.innerHTML = `
-        <div class="user-pill">
+        <div class="user-pill" title="${isMod ? "Người kiểm duyệt" : "Người đăng bài"}">
           <span class="avatar">${Auth.getInitials(user.fullName)}</span>
-          <span style="font-size:0.86rem;font-weight:600;">${escapeHTML(user.fullName)}</span>
+          <span style="font-size:0.84rem;font-weight:700;">${escapeHTML(user.fullName)}</span>
         </div>
-        <button class="btn btn-outline btn-sm" id="btnLogout">Đăng xuất</button>
+        <button class="btn btn-ghost btn-sm" id="btnLogout">Đăng xuất</button>
       `;
       $("btnLogout").addEventListener("click", () => {
         Auth.logout();
-        if (state.activeTab === "moderator") state.activeTab = "feed";
+        if (["friends", "profile", "moderator"].includes(state.activeTab)) {
+          state.activeTab = "home";
+        }
         showToast("Đã đăng xuất về chế độ Khách thăm.");
         renderAll();
       });
 
-      roleChip.className = isMod ? "role-chip role-mod" : "role-chip role-user";
-      roleChip.textContent = isMod ? "🛡️ Người kiểm duyệt" : "✍️ Người đăng bài";
-      guestBanner.classList.add("hidden");
+      // TÁC NHÂN 2: NGƯỜI ĐĂNG BÀI
+      navFriendsItem.classList.remove("hidden");
+      navProfileItem.classList.remove("hidden");
 
-      // Badge lời mời kết bạn
       const reqCount = (user.friendRequestsReceived || []).length + (user.sharedNotifications || []).length;
       const friendBadge = $("navFriendBadge");
       if (reqCount > 0) {
@@ -227,7 +212,7 @@
         friendBadge.classList.add("hidden");
       }
 
-      // Hiển thị tab Kiểm duyệt nếu là Moderator
+      // TÁC NHÂN 3: NGƯỜI KIỂM DUYỆT
       if (isMod) {
         navModItem.classList.remove("hidden");
         const pendingPosts = db.posts.filter((p) => p.status !== "approved").length;
@@ -246,7 +231,6 @@
       }
     }
 
-    // Cập nhật active tab trên thanh nav
     document.querySelectorAll(".nav-link").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
     });
@@ -255,129 +239,126 @@
     });
   }
 
-  function renderSidebars() {
+  // ================= TRANG CHỦ KHÁM PHÁ (COURSERA LANDING) =================
+  function renderHome() {
     const db = Storage.getDB();
+    const user = Auth.getCurrentUser(db);
 
-    // 1. Bộ lọc chủ đề bên trái
-    const topicList = $("topicFilterList");
-    const counts = {};
-    TOPICS.forEach((t) => (counts[t] = 0));
-    db.posts.forEach((p) => {
-      if (counts[p.topic] !== undefined) counts[p.topic]++;
-    });
-    db.resources.forEach((r) => {
-      if (counts[r.topic] !== undefined) counts[r.topic]++;
-    });
+    // 1. Hero CTA & Role badge
+    const heroBadge = $("heroRoleBadge");
+    const heroCta = $("heroCtaArea");
 
-    let topicHtml = `
-      <li>
-        <button class="topic-btn ${state.selectedTopic === "all" ? "active" : ""}" data-topic="all">
-          <span>🌐 Tất cả chủ đề</span>
-          <span>${db.posts.length + db.resources.length}</span>
-        </button>
-      </li>
-    `;
-    TOPICS.forEach((topic) => {
-      topicHtml += `
-        <li>
-          <button class="topic-btn ${state.selectedTopic === topic ? "active" : ""}" data-topic="${escapeHTML(topic)}">
-            <span># ${escapeHTML(topic)}</span>
-            <span>${counts[topic]}</span>
-          </button>
-        </li>
+    if (!user) {
+      heroBadge.textContent = "KHÁM PHÁ TỰ DO • CHẾ ĐỘ KHÁCH THĂM";
+      heroCta.innerHTML = `
+        <button class="btn btn-primary btn-lg" id="heroBtnJoin">Tham gia miễn phí</button>
+        <button class="btn btn-outline btn-lg" data-goto-tab="resources">Khám phá tài liệu</button>
       `;
-    });
-    topicList.innerHTML = topicHtml;
-
-    topicList.querySelectorAll(".topic-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.selectedTopic = btn.dataset.topic;
-        renderAll();
+      $("heroBtnJoin").addEventListener("click", () => {
+        switchAuthTab("register");
+        openModal("authModal");
       });
-    });
+    } else if (Auth.isModerator(user)) {
+      heroBadge.textContent = `🛡️ STUDIO KIỂM DUYỆT • ${user.fullName.toUpperCase()}`;
+      heroCta.innerHTML = `
+        <button class="btn btn-primary btn-lg" data-goto-tab="moderator">Mở Trung tâm Kiểm duyệt</button>
+        <button class="btn btn-outline btn-lg" data-goto-tab="feed">Xem Diễn đàn</button>
+      `;
+    } else {
+      heroBadge.textContent = `✍️ KHÔNG GIAN HỌC TẬP • ${user.fullName.toUpperCase()}`;
+      heroCta.innerHTML = `
+        <button class="btn btn-primary btn-lg" data-goto-tab="feed">Vào Diễn đàn Thảo luận</button>
+        <button class="btn btn-outline btn-lg" data-goto-tab="resources">Chia sẻ & Lưu Tài liệu</button>
+      `;
+    }
 
-    // 2. Chủ đề được quan tâm bên phải (tính theo lượt tương tác)
-    const topicScore = {};
-    TOPICS.forEach((t) => (topicScore[t] = 0));
-    db.posts.forEach((p) => {
-      if (topicScore[p.topic] !== undefined) {
-        topicScore[p.topic] += p.likes.length + p.comments.length + 1;
-      }
-    });
-    db.resources.forEach((r) => {
-      if (topicScore[r.topic] !== undefined) {
-        topicScore[r.topic] += r.helpfulCount + r.savedCount;
-      }
-    });
-    const maxScore = Math.max(1, ...Object.values(topicScore));
-    const sortedTopics = Object.entries(topicScore).sort((a, b) => b[1] - a[1]);
+    const publicPosts = db.posts.filter((p) => p.status === "approved" && p.scope === "public");
+    const publicRes = db.resources.filter((r) => r.status === "approved" && r.scope === "public");
 
-    $("trendingTopicsBox").innerHTML = sortedTopics
-      .map(([name, score]) => {
-        const pct = Math.round((score / maxScore) * 100);
+    $("heroStatsInline").innerHTML = `
+      <span><strong>${db.users.length}</strong> Thành viên</span>
+      <span>•</span>
+      <span><strong>${publicPosts.length}</strong> Chủ đề thảo luận</span>
+      <span>•</span>
+      <span><strong>${publicRes.length}</strong> Tài liệu công khai</span>
+    `;
+
+    // 2. Category pills
+    $("homeTopicPills").innerHTML = TOPICS.map(
+      (t) => `<button type="button" class="cat-pill" data-explore-topic="${escapeHTML(t)}">${escapeHTML(t)}</button>`
+    ).join("");
+
+    // 3. Featured Resources (tối đa 4 card gọn kiểu Coursera)
+    const featuredRes = [...db.resources]
+      .filter((r) => canViewItem(r, user, db))
+      .sort((a, b) => b.helpfulCount - a.helpfulCount)
+      .slice(0, 4);
+
+    $("homeFeaturedResources").innerHTML = featuredRes
+      .map((res) => {
+        const author = findUser(db, res.authorId);
         return `
-          <div class="trending-item">
-            <div class="trending-row">
-              <span>${escapeHTML(name)}</span>
-              <span>${score} điểm</span>
+          <article class="c-card">
+            <div class="c-card-cover cover-${escapeHTML(res.type)}">
+              <span class="resource-type-pill">${escapeHTML(res.type)}</span>
+              <span style="font-size:0.78rem;opacity:0.9;">${escapeHTML(res.topic)}</span>
             </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width:${pct}%"></div>
+            <div class="c-card-body">
+              <h3 class="c-card-title">${escapeHTML(res.title)}</h3>
+              <p class="c-card-desc">${escapeHTML(res.description.slice(0, 88))}${res.description.length > 88 ? "..." : ""}</p>
+              <div class="post-time">Đăng bởi: <strong>${escapeHTML(author.fullName)}</strong></div>
             </div>
-          </div>
+            <div class="c-card-footer">
+              <span>⭐ ${res.helpfulCount} • 🔖 ${res.savedCount}</span>
+              <button class="btn btn-primary btn-xs" data-action="open-resource" data-id="${res.id}">Xem chi tiết</button>
+            </div>
+          </article>
         `;
       })
       .join("");
 
-    // 3. Nội dung hữu ích nhất
-    const topPosts = [...db.posts]
-      .filter((p) => p.status === "approved" && p.scope === "public")
-      .sort((a, b) => b.likes.length - a.likes.length)
+    // 4. Featured Discussions (tối đa 3 card gọn)
+    const featuredPosts = [...db.posts]
+      .filter((p) => canViewItem(p, user, db))
+      .sort((a, b) => b.likes.length + b.comments.length - (a.likes.length + a.comments.length))
       .slice(0, 3);
-    const topRes = [...db.resources]
-      .filter((r) => r.status === "approved" && r.scope === "public")
-      .sort((a, b) => b.helpfulCount - a.helpfulCount)
-      .slice(0, 2);
 
-    const helpfulHtml = [
-      ...topPosts.map(
-        (p) => `<li>💬 <strong>${escapeHTML(p.title)}</strong> <br/><span class="post-time">👍 ${p.likes.length} thích • ${p.comments.length} bình luận</span></li>`
-      ),
-      ...topRes.map(
-        (r) => `<li>📚 <strong>${escapeHTML(r.title)}</strong> <br/><span class="post-time">⭐ ${r.helpfulCount} hữu ích • 🔖 ${r.savedCount} lưu</span></li>`
-      )
-    ].join("");
-    $("helpfulContentList").innerHTML = helpfulHtml || "<li>Chưa có nội dung nổi bật.</li>";
-
-    // 4. Bảng thống kê cộng đồng
-    $("communityStatsBody").innerHTML = `
-      <tr><td>Thành viên</td><td><strong>${db.users.length}</strong></td></tr>
-      <tr><td>Bài thảo luận</td><td><strong>${db.posts.length}</strong></td></tr>
-      <tr><td>Tài liệu học tập</td><td><strong>${db.resources.length}</strong></td></tr>
-      <tr><td>Chờ kiểm duyệt</td><td><strong>${db.posts.filter((p) => p.status !== "approved").length + db.resources.filter((r) => r.status !== "approved").length}</strong></td></tr>
-    `;
+    $("homeFeaturedPosts").innerHTML = featuredPosts
+      .map((post) => {
+        const author = findUser(db, post.authorId);
+        return `
+          <article class="c-card">
+            <div class="c-card-body">
+              <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span class="badge badge-topic">${escapeHTML(post.topic)}</span>
+                <span class="badge badge-${post.scope}">${scopeLabel(post.scope)}</span>
+              </div>
+              <h3 class="c-card-title">${escapeHTML(post.title)}</h3>
+              <p class="c-card-desc">${escapeHTML(post.content.slice(0, 105))}${post.content.length > 105 ? "..." : ""}</p>
+              <div class="post-time">Tác giả: <strong>${escapeHTML(author.fullName)}</strong></div>
+            </div>
+            <div class="c-card-footer">
+              <span>👍 ${post.likes.length} • 💬 ${post.comments.length} bình luận</span>
+              <button class="btn btn-outline btn-xs" data-action="open-post-detail" data-id="${post.id}">Thảo luận →</button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
   }
 
-  // ================= TAB 1: DIỄN ĐÀN THẢO LUẬN =================
+  // ================= TAB THẢO LUẬN (GỌN GÀNG, BẤM XEM CHI TIẾT ĐỂ BÌNH LUẬN) =================
   function renderPosts() {
     const db = Storage.getDB();
     const currentUser = Auth.getCurrentUser(db);
     const container = $("postsContainer");
     const query = state.searchQuery.trim().toLowerCase();
 
+    $("postTopicSelect").value = state.selectedTopic;
+
     let list = db.posts.filter((p) => canViewItem(p, currentUser, db));
-
-    // Lọc theo chủ đề
-    if (state.selectedTopic !== "all") {
-      list = list.filter((p) => p.topic === state.selectedTopic);
-    }
-
-    // Lọc theo phạm vi
-    if (state.postScope !== "all") {
-      list = list.filter((p) => p.scope === state.postScope);
-    }
-
-    // Lọc theo từ khóa tìm kiếm
+    if (state.selectedTopic !== "all") list = list.filter((p) => p.topic === state.selectedTopic);
+    if (state.postScope !== "all") list = list.filter((p) => p.scope === state.postScope);
     if (query) {
       list = list.filter(
         (p) =>
@@ -387,20 +368,15 @@
       );
     }
 
-    // Sắp xếp
     list.sort((a, b) => {
       if (state.postSort === "helpful") return b.likes.length - a.likes.length;
       if (state.postSort === "discussed") return b.comments.length - a.comments.length;
-      if (state.postSort === "popular") {
-        const scoreB = b.likes.length * 2 + b.comments.length * 3;
-        const scoreA = a.likes.length * 2 + a.comments.length * 3;
-        return scoreB - scoreA;
-      }
+      if (state.postSort === "popular") return b.likes.length * 2 + b.comments.length * 3 - (a.likes.length * 2 + a.comments.length * 3);
       return new Date(b.createdAt) - new Date(a.createdAt);
     });
 
     if (list.length === 0) {
-      container.innerHTML = `<div class="card empty-state">Không tìm thấy bài thảo luận phù hợp với bộ lọc hiện tại.</div>`;
+      container.innerHTML = `<div class="card empty-state">Không tìm thấy bài thảo luận nào phù hợp.</div>`;
       return;
     }
 
@@ -413,7 +389,7 @@
         const isSaved = currentUser && (currentUser.savedPosts || []).includes(post.id);
 
         return `
-          <article class="card post-card" data-post-id="${post.id}">
+          <article class="card post-card">
             <div class="post-header">
               <div class="post-author">
                 <span class="avatar">${Auth.getInitials(author.fullName)}</span>
@@ -432,11 +408,7 @@
             <h3 class="post-title">${escapeHTML(post.title)}</h3>
             <p class="post-body">${escapeHTML(post.content)}</p>
 
-            ${
-              post.modNote
-                ? `<div class="mod-feedback-note"><strong>Ghi chú từ Kiểm duyệt viên:</strong> ${escapeHTML(post.modNote)}</div>`
-                : ""
-            }
+            ${post.modNote ? `<div class="mod-feedback-note"><strong>Yêu cầu chỉnh sửa từ Kiểm duyệt viên:</strong> ${escapeHTML(post.modNote)}</div>` : ""}
 
             ${renderMediaHTML(post.mediaType, post.mediaUrl, false)}
 
@@ -448,19 +420,20 @@
                 <button class="reaction-btn ${isDisliked ? "active-dislike" : ""}" data-action="dislike-post" data-id="${post.id}">
                   👎 (${post.dislikes.length})
                 </button>
+                <button class="btn btn-primary btn-sm" data-action="open-post-detail" data-id="${post.id}">
+                  💬 Bình luận (${post.comments.length})
+                </button>
                 <button class="reaction-btn" data-action="save-post" data-id="${post.id}">
-                  ${isSaved ? "🔖 Đã lưu" : "🔖 Lưu bài"}
+                  ${isSaved ? "🔖 Đã lưu" : "🔖 Lưu"}
                 </button>
-                <button class="reaction-btn" data-action="report-post" data-id="${post.id}">
-                  🚩 Báo cáo
-                </button>
+                <button class="reaction-btn" data-action="report-post" data-id="${post.id}">🚩 Báo cáo</button>
               </div>
 
               ${
                 isAuthor
                   ? `
                 <div class="action-group">
-                  <select class="scope-inline-select" data-action="change-post-scope" data-id="${post.id}" title="Đổi phạm vi hiển thị">
+                  <select class="scope-inline-select" data-action="change-post-scope" data-id="${post.id}">
                     <option value="public" ${post.scope === "public" ? "selected" : ""}>🌐 Public</option>
                     <option value="friends" ${post.scope === "friends" ? "selected" : ""}>👥 Friends</option>
                     <option value="only_me" ${post.scope === "only_me" ? "selected" : ""}>🔒 Only Me</option>
@@ -472,11 +445,47 @@
                   : ""
               }
             </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
 
-            <!-- Khu vực Bình luận & Trả lời -->
-            <div class="comments-section">
-              <strong>💬 Bình luận (${post.comments.length})</strong>
-              ${post.comments
+  // Modal Chi tiết bài thảo luận & Bình luận + Media + Reply
+  function renderPostDetailModal(postId) {
+    const db = Storage.getDB();
+    const currentUser = Auth.getCurrentUser(db);
+    const post = db.posts.find((p) => p.id === postId);
+    if (!post) return;
+
+    const author = findUser(db, post.authorId);
+    state.openDetailPostId = postId;
+    $("postDetailTitle").textContent = post.title;
+
+    $("postDetailBody").innerHTML = `
+      <div class="post-header" style="margin-bottom:10px;">
+        <div class="post-author">
+          <span class="avatar">${Auth.getInitials(author.fullName)}</span>
+          <div>
+            <div class="author-name">${escapeHTML(author.fullName)}</div>
+            <div class="post-time">${formatDate(post.createdAt)}</div>
+          </div>
+        </div>
+        <div class="post-badges">
+          <span class="badge badge-topic">${escapeHTML(post.topic)}</span>
+          <span class="badge badge-${post.scope}">${scopeLabel(post.scope)}</span>
+        </div>
+      </div>
+
+      <p class="post-body" style="margin-bottom:12px;">${escapeHTML(post.content)}</p>
+      ${renderMediaHTML(post.mediaType, post.mediaUrl, false)}
+
+      <div class="comments-section">
+        <strong>💬 Thảo luận & Bình luận (${post.comments.length})</strong>
+        ${
+          post.comments.length === 0
+            ? `<p class="post-time" style="margin:0;">Chưa có bình luận nào. Hãy là người đầu tiên đóng góp ý kiến!</p>`
+            : post.comments
                 .map((cmt) => {
                   const cAuthor = findUser(db, cmt.authorId);
                   return `
@@ -487,8 +496,8 @@
                       </div>
                       <p class="comment-text">${escapeHTML(cmt.content)}</p>
                       ${renderMediaHTML(cmt.mediaType, cmt.mediaUrl, true)}
-                      <div class="comment-actions">
-                        <button class="btn-ghost btn-xs" data-action="toggle-reply" data-post="${post.id}" data-comment="${cmt.id}">↩️ Trả lời</button>
+                      <div style="margin-top:6px;">
+                        <button class="btn-ghost btn-xs" data-action="toggle-reply" data-comment="${cmt.id}">↩️ Trả lời</button>
                       </div>
 
                       ${
@@ -514,54 +523,48 @@
 
                       <form class="comment-form hidden" id="replyForm-${cmt.id}" data-action="submit-reply" data-post="${post.id}" data-comment="${cmt.id}" style="margin-top:8px;">
                         <div class="comment-form-row">
-                          <input type="text" name="replyText" placeholder="Viết câu trả lời cho ${escapeHTML(cAuthor.fullName)}..." required />
+                          <input type="text" name="replyText" placeholder="Trả lời ${escapeHTML(cAuthor.fullName)}..." required />
                           <button type="submit" class="btn btn-primary btn-xs">Gửi</button>
                         </div>
                       </form>
                     </div>
                   `;
                 })
-                .join("")}
+                .join("")
+        }
 
-              <form class="comment-form" data-action="submit-comment" data-post="${post.id}">
-                <div class="comment-form-row">
-                  <input type="text" name="commentText" placeholder="Viết bình luận thảo luận..." required />
-                  <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
-                </div>
-                <div class="comment-form-row">
-                  <select name="mediaType" style="padding:6px;border-radius:6px;border:1px solid var(--border);font-size:0.82rem;">
-                    <option value="none">Không đính kèm</option>
-                    <option value="image">Kèm link ảnh</option>
-                    <option value="video">Kèm link video</option>
-                  </select>
-                  <input type="url" name="mediaUrl" placeholder="Dán liên kết ảnh hoặc video (tùy chọn)..." />
-                </div>
-              </form>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
+        <form class="comment-form" data-action="submit-comment" data-post="${post.id}">
+          <div class="comment-form-row">
+            <input type="text" name="commentText" placeholder="Viết bình luận của bạn..." required />
+            <button type="submit" class="btn btn-primary btn-sm">Gửi bình luận</button>
+          </div>
+          <div class="comment-form-row">
+            <select name="mediaType" style="padding:6px;border-radius:6px;border:1px solid var(--border);font-size:0.82rem;">
+              <option value="none">Không đính kèm</option>
+              <option value="image">Kèm link ảnh</option>
+              <option value="video">Kèm link video</option>
+            </select>
+            <input type="url" name="mediaUrl" placeholder="Dán liên kết ảnh hoặc video (tùy chọn)..." />
+          </div>
+        </form>
+      </div>
+    `;
+    openModal("postDetailModal");
   }
 
-  // ================= TAB 2: KHO TÀI LIỆU =================
+  // ================= TAB TÀI LIỆU (COURSERA CARD GRID) =================
   function renderResources() {
     const db = Storage.getDB();
     const currentUser = Auth.getCurrentUser(db);
     const grid = $("resourcesGrid");
     const query = state.searchQuery.trim().toLowerCase();
 
-    let list = db.resources.filter((r) => canViewItem(r, currentUser, db));
+    $("resTopicSelect").value = state.selectedTopic;
 
-    if (state.selectedTopic !== "all") {
-      list = list.filter((r) => r.topic === state.selectedTopic);
-    }
-    if (state.resType !== "all") {
-      list = list.filter((r) => r.type === state.resType);
-    }
-    if (state.resScope !== "all") {
-      list = list.filter((r) => r.scope === state.resScope);
-    }
+    let list = db.resources.filter((r) => canViewItem(r, currentUser, db));
+    if (state.selectedTopic !== "all") list = list.filter((r) => r.topic === state.selectedTopic);
+    if (state.resType !== "all") list = list.filter((r) => r.type === state.resType);
+    if (state.resScope !== "all") list = list.filter((r) => r.scope === state.resScope);
     if (query) {
       list = list.filter(
         (r) =>
@@ -591,33 +594,34 @@
         const isAuthor = currentUser && currentUser.id === res.authorId;
 
         return `
-          <article class="card resource-card">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <article class="c-card">
+            <div class="c-card-cover cover-${escapeHTML(res.type)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span class="resource-type-pill">${escapeHTML(res.type)}</span>
-                <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                  <span class="badge badge-topic">${escapeHTML(res.topic)}</span>
-                  <span class="badge badge-${res.scope}">${scopeLabel(res.scope)}</span>
-                  ${res.status !== "approved" ? `<span class="badge badge-${res.status}">${statusLabel(res.status)}</span>` : ""}
-                </div>
+                <span class="badge badge-${res.scope}">${scopeLabel(res.scope)}</span>
               </div>
-              <h3 style="margin:0 0 6px;font-size:1.05rem;">${escapeHTML(res.title)}</h3>
-              <p class="resource-desc">${escapeHTML(res.description)}</p>
-              ${res.localPath ? `<p class="post-time" style="word-break:break-all;">📁 Học liệu: <code>${escapeHTML(res.localPath)}</code></p>` : ""}
+              <span style="font-size:0.8rem;opacity:0.95;">${escapeHTML(res.topic)}</span>
             </div>
 
-            <div>
-              <div class="resource-meta" style="margin-bottom:10px;">
-                <span>Đăng bởi: <strong>${escapeHTML(author.fullName)}</strong></span>
-                <span>⭐ ${res.helpfulCount} • 🔖 ${res.savedCount}</span>
+            <div class="c-card-body">
+              <h3 class="c-card-title">${escapeHTML(res.title)}</h3>
+              <p class="c-card-desc">${escapeHTML(res.description)}</p>
+              ${res.localPath ? `<div class="post-time" style="word-break:break-all;">📁 <code>${escapeHTML(res.localPath)}</code></div>` : ""}
+              <div class="post-time">Chia sẻ bởi: <strong>${escapeHTML(author.fullName)}</strong></div>
+            </div>
+
+            <div class="c-card-footer" style="flex-direction:column;align-items:stretch;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                <span>⭐ ${res.helpfulCount} hữu ích</span>
+                <span>🔖 ${res.savedCount} lượt lưu</span>
               </div>
               <div class="action-group">
                 <button class="btn btn-primary btn-xs" data-action="open-resource" data-id="${res.id}">📖 Mở xem</button>
                 <button class="btn btn-outline btn-xs" data-action="save-resource" data-id="${res.id}">${isSaved ? "🔖 Đã lưu" : "🔖 Lưu"}</button>
                 <button class="btn btn-outline btn-xs" data-action="helpful-resource" data-id="${res.id}">${isHelpful ? "⭐ Đã thích" : "⭐ Hữu ích"}</button>
-                <button class="btn btn-outline btn-xs" data-action="share-res-friend" data-id="${res.id}">📤 Gửi bạn</button>
-                <button class="btn btn-ghost btn-xs" data-action="report-resource" data-id="${res.id}">🚩</button>
-                ${isAuthor ? `<button class="btn btn-danger btn-xs" data-action="delete-resource" data-id="${res.id}">🗑️</button>` : ""}
+                <button class="btn btn-ghost btn-xs" data-action="share-res-friend" data-id="${res.id}" title="Gửi bạn bè">📤</button>
+                <button class="btn btn-ghost btn-xs" data-action="report-resource" data-id="${res.id}" title="Báo cáo">🚩</button>
+                ${isAuthor ? `<button class="btn btn-danger btn-xs" data-action="delete-resource" data-id="${res.id}" title="Xóa">🗑️</button>` : ""}
               </div>
             </div>
           </article>
@@ -626,22 +630,12 @@
       .join("");
   }
 
-  // ================= TAB 3: KẾT NỐI BẠN BÈ =================
+  // ================= TAB KẾT NỐI BẠN BÈ =================
   function renderFriends() {
     const db = Storage.getDB();
     const currentUser = Auth.getCurrentUser(db);
     const container = $("friendsContainer");
-
-    if (!currentUser) {
-      container.innerHTML = `
-        <div class="card empty-state">
-          <h3>Kết nối với bạn học trên StudyHub</h3>
-          <p>Vui lòng đăng nhập để kết bạn, trò chuyện thảo luận và chia sẻ tài liệu riêng tư cho bạn bè.</p>
-          <button class="btn btn-primary" onclick="document.getElementById('btnHeaderLogin').click()">Đăng nhập ngay</button>
-        </div>
-      `;
-      return;
-    }
+    if (!currentUser) return;
 
     const friends = db.users.filter((u) => currentUser.friends.includes(u.id));
     const incomingReqs = db.users.filter((u) => currentUser.friendRequestsReceived.includes(u.id));
@@ -698,7 +692,7 @@
             <div class="stack-list">
               ${
                 friends.length === 0
-                  ? `<p class="post-time">Bạn chưa kết bạn với ai. Hãy gửi lời mời ở danh sách bên dưới!</p>`
+                  ? `<p class="post-time">Bạn chưa kết bạn với ai.</p>`
                   : friends
                       .map(
                         (f) => `
@@ -753,9 +747,9 @@
             <h2 class="card-title">💬 Thảo luận cùng bạn bè ${activeFriend ? `(${escapeHTML(activeFriend.fullName)})` : ""}</h2>
             ${
               !activeFriend
-                ? `<p class="post-time">Chọn một người bạn để bắt đầu trao đổi học tập.</p>`
+                ? `<p class="post-time">Chọn một người bạn để bắt đầu trao đổi.</p>`
                 : `
-              <div class="chat-box" id="friendChatBox">
+              <div class="chat-box">
                 ${
                   chatMessages.length === 0
                     ? `<p class="post-time">Hãy gửi lời chào đầu tiên!</p>`
@@ -772,7 +766,7 @@
                 }
               </div>
               <form id="friendChatForm" class="comment-form-row" style="margin-top:10px;">
-                <input type="text" id="friendChatInput" placeholder="Nhập tin nhắn trao đổi với ${escapeHTML(activeFriend.fullName)}..." required />
+                <input type="text" id="friendChatInput" placeholder="Nhập tin nhắn gửi ${escapeHTML(activeFriend.fullName)}..." required />
                 <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
               </form>
             `
@@ -806,22 +800,12 @@
     `;
   }
 
-  // ================= TAB 4: CÁ NHÂN & THỐNG KÊ =================
+  // ================= TAB CÁ NHÂN & THỐNG KÊ =================
   function renderProfile() {
     const db = Storage.getDB();
     const currentUser = Auth.getCurrentUser(db);
     const container = $("profileContainer");
-
-    if (!currentUser) {
-      container.innerHTML = `
-        <div class="card empty-state">
-          <h3>Hồ sơ & Thống kê cá nhân</h3>
-          <p>Bạn cần đăng nhập để xem và chỉnh sửa thông tin cá nhân, cũng như thống kê bài viết và tài liệu đã lưu.</p>
-          <button class="btn btn-primary" onclick="document.getElementById('btnHeaderLogin').click()">Đăng nhập ngay</button>
-        </div>
-      `;
-      return;
-    }
+    if (!currentUser) return;
 
     const myPosts = db.posts.filter((p) => p.authorId === currentUser.id);
     const myResources = db.resources.filter((r) => r.authorId === currentUser.id);
@@ -839,7 +823,7 @@
 
       <div class="grid-2">
         <section class="card">
-          <h2 class="card-title">✏️ Chỉnh sửa thông tin cá nhân</h2>
+          <h2 class="card-title">✏️ Thông tin cá nhân</h2>
           <form id="profileForm" class="stack-form">
             <div class="form-group">
               <label for="profFullName">Họ và tên</label>
@@ -884,32 +868,31 @@
         </section>
       </div>
 
-      <section class="card" style="margin-top:16px;">
-        <h2 class="card-title">🔖 Nội dung đã lưu (${savedResources.length} tài liệu • ${savedPosts.length} bài viết)</h2>
+      <section class="card" style="margin-top:18px;">
+        <h2 class="card-title">🔖 Nội dung đã lưu</h2>
         <ul class="compact-list">
           ${savedResources.map((r) => `<li>📚 <strong>${escapeHTML(r.title)}</strong> (${escapeHTML(r.type)}) — <button class="btn-ghost btn-xs" data-action="open-resource" data-id="${r.id}">Mở xem</button></li>`).join("")}
-          ${savedPosts.map((p) => `<li>💬 <strong>${escapeHTML(p.title)}</strong> (${escapeHTML(p.topic)})</li>`).join("")}
+          ${savedPosts.map((p) => `<li>💬 <strong>${escapeHTML(p.title)}</strong> — <button class="btn-ghost btn-xs" data-action="open-post-detail" data-id="${p.id}">Xem thảo luận</button></li>`).join("")}
           ${savedResources.length + savedPosts.length === 0 ? `<li class="post-time">Chưa có nội dung nào được lưu.</li>` : ""}
         </ul>
       </section>
     `;
   }
 
-  // ================= TAB 5: KIỂM DUYỆT & THỐNG KÊ HỆ THỐNG =================
+  // ================= TAB KIỂM DUYỆT (MODERATOR STUDIO) =================
   function renderModerator() {
     const db = Storage.getDB();
     const currentUser = Auth.getCurrentUser(db);
     const container = $("moderatorContainer");
 
     if (!Auth.isModerator(currentUser)) {
-      container.innerHTML = `<div class="card empty-state">Chỉ tài khoản Người kiểm duyệt mới có quyền truy cập khu vực này.</div>`;
+      container.innerHTML = `<div class="card empty-state">Chỉ Người kiểm duyệt mới có quyền truy cập khu vực này.</div>`;
       return;
     }
 
     const queuePosts = db.posts.filter((p) => p.status !== "approved");
     const queueRes = db.resources.filter((r) => r.status !== "approved");
     const pendingReports = db.reports.filter((rp) => rp.status === "pending");
-
     const priorityMap = { high: "🔴 Cao", medium: "🟠 Trung bình", low: "🟢 Thấp" };
 
     container.innerHTML = `
@@ -920,24 +903,23 @@
         <div class="stat-box"><div class="stat-number">${db.modLogs.length}</div><div class="stat-label">Lượt xử lý kiểm duyệt</div></div>
       </div>
 
-      <!-- 1. Hàng chờ kiểm duyệt nội dung -->
-      <section class="card" style="margin-bottom:16px;">
+      <section class="card" style="margin-bottom:18px;">
         <h2 class="card-title">🛂 Hàng chờ kiểm duyệt nội dung (${queuePosts.length + queueRes.length})</h2>
         <div class="table-responsive">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Loại</th>
-                <th>Tiêu đề & Nội dung tóm tắt</th>
+                <th>Tiêu đề & Nội dung</th>
                 <th>Tác giả</th>
                 <th>Trạng thái</th>
-                <th>Thao tác kiểm duyệt</th>
+                <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               ${
                 queuePosts.length + queueRes.length === 0
-                  ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Hàng chờ trống — tất cả nội dung đã được xử lý!</td></tr>`
+                  ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Hàng chờ trống!</td></tr>`
                   : ""
               }
               ${queuePosts
@@ -946,10 +928,7 @@
                   return `
                     <tr>
                       <td>💬 Bài viết</td>
-                      <td>
-                        <strong>${escapeHTML(p.title)}</strong>
-                        <div class="post-time">${escapeHTML(p.content.slice(0, 110))}...</div>
-                      </td>
+                      <td><strong>${escapeHTML(p.title)}</strong><div class="post-time">${escapeHTML(p.content.slice(0, 100))}...</div></td>
                       <td>${escapeHTML(author.fullName)}</td>
                       <td><span class="badge badge-${p.status}">${statusLabel(p.status)}</span></td>
                       <td>
@@ -969,10 +948,7 @@
                   return `
                     <tr>
                       <td>📚 Tài liệu</td>
-                      <td>
-                        <strong>${escapeHTML(r.title)}</strong>
-                        <div class="post-time">${escapeHTML(r.description)}</div>
-                      </td>
+                      <td><strong>${escapeHTML(r.title)}</strong><div class="post-time">${escapeHTML(r.description)}</div></td>
                       <td>${escapeHTML(author.fullName)}</td>
                       <td><span class="badge badge-${r.status}">${statusLabel(r.status)}</span></td>
                       <td>
@@ -990,18 +966,17 @@
         </div>
       </section>
 
-      <!-- 2. Xử lý báo cáo vi phạm -->
-      <section class="card" style="margin-bottom:16px;">
+      <section class="card" style="margin-bottom:18px;">
         <h2 class="card-title">🚩 Tiếp nhận & Xử lý báo cáo (${db.reports.length})</h2>
         <div class="table-responsive">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Ưu tiên</th>
-                <th>Đối tượng bị báo cáo</th>
+                <th>Nội dung bị báo cáo</th>
                 <th>Lý do & Ghi chú</th>
                 <th>Trạng thái</th>
-                <th>Quyết định xử lý</th>
+                <th>Quyết định</th>
               </tr>
             </thead>
             <tbody>
@@ -1015,14 +990,8 @@
                   return `
                     <tr>
                       <td class="priority-${rp.priority}">${priorityMap[rp.priority] || rp.priority}</td>
-                      <td>
-                        <strong>${target ? escapeHTML(target.title) : "(Nội dung đã bị gỡ)"}</strong>
-                        <div class="post-time">Báo cáo bởi: ${escapeHTML(reporter.fullName)}</div>
-                      </td>
-                      <td>
-                        <strong>${escapeHTML(rp.reason)}</strong>
-                        <div class="post-time">${escapeHTML(rp.note || "")}</div>
-                      </td>
+                      <td><strong>${target ? escapeHTML(target.title) : "(Đã gỡ)"}</strong><div class="post-time">Báo cáo bởi: ${escapeHTML(reporter.fullName)}</div></td>
+                      <td><strong>${escapeHTML(rp.reason)}</strong><div class="post-time">${escapeHTML(rp.note || "")}</div></td>
                       <td>${rp.status === "pending" ? "⏳ Chờ xử lý" : rp.status === "resolved" ? "✅ Đã xử lý" : "➖ Đã bỏ qua"}</td>
                       <td>
                         ${
@@ -1046,7 +1015,6 @@
         </div>
       </section>
 
-      <!-- 3. Nhật ký theo dõi hoạt động hệ thống -->
       <section class="card">
         <h2 class="card-title">📋 Nhật ký hoạt động kiểm duyệt gần đây</h2>
         <ul class="compact-list">
@@ -1065,12 +1033,15 @@
 
   function renderAll() {
     renderHeaderAndNav();
-    renderSidebars();
+    renderHome();
     renderPosts();
     renderResources();
     renderFriends();
     renderProfile();
     renderModerator();
+    if (state.openDetailPostId) {
+      renderPostDetailModal(state.openDetailPostId);
+    }
   }
 
   // ================= SỰ KIỆN TƯƠNG TÁC =================
@@ -1085,48 +1056,76 @@
   }
 
   function bindGlobalEvents() {
+    // Logo về trang chủ
+    $("logoLink").addEventListener("click", (e) => {
+      e.preventDefault();
+      state.activeTab = "home";
+      renderAll();
+    });
+
+    // Nút Khám phá dropdown
+    $("btnExploreMenu").addEventListener("click", (e) => {
+      e.stopPropagation();
+      $("exploreMenuList").classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#exploreDropdown")) {
+        $("exploreMenuList").classList.add("hidden");
+      }
+      const closeTarget = e.target.dataset.closeModal;
+      if (closeTarget) closeModal(closeTarget);
+
+      // Chuyển tab nhanh từ nút CTA trên trang chủ
+      const gotoBtn = e.target.closest("[data-goto-tab]");
+      if (gotoBtn) {
+        state.activeTab = gotoBtn.dataset.gotoTab;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // Chọn chủ đề từ Explore dropdown hoặc Category pills
+      const topicBtn = e.target.closest("[data-explore-topic]");
+      if (topicBtn) {
+        state.selectedTopic = topicBtn.dataset.exploreTopic;
+        state.activeTab = "resources";
+        $("exploreMenuList").classList.add("hidden");
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    $("btnViewAllTopics").addEventListener("click", () => {
+      state.selectedTopic = "all";
+      state.activeTab = "resources";
+      renderAll();
+    });
+
     // Điều hướng tab
     $("mainNavList").addEventListener("click", (e) => {
       const btn = e.target.closest(".nav-link");
       if (!btn) return;
       state.activeTab = btn.dataset.tab;
+      document.querySelector(".top-nav").classList.remove("mobile-open");
       renderAll();
     });
 
-    // Đóng modal bằng backdrop hoặc nút X
-    document.addEventListener("click", (e) => {
-      const closeTarget = e.target.dataset.closeModal;
-      if (closeTarget) closeModal(closeTarget);
-    });
-
-    // Mobile menu toggle
     $("btnMobileMenu").addEventListener("click", () => {
-      $("sidebarLeft").classList.toggle("mobile-open");
+      document.querySelector(".top-nav").classList.toggle("mobile-open");
     });
 
-    // Reset dữ liệu mẫu
     $("btnResetDemoData").addEventListener("click", () => {
-      if (confirm("Khôi phục toàn bộ dữ liệu mẫu ban đầu? Các thay đổi hiện tại sẽ được đặt lại.")) {
+      if (confirm("Khôi phục toàn bộ dữ liệu mẫu ban đầu?")) {
         Storage.resetDB();
-        state.activeTab = "feed";
+        state.activeTab = "home";
         state.selectedTopic = "all";
         state.searchQuery = "";
-        showToast("Đã khôi phục dữ liệu mẫu ban đầu.", "success");
+        showToast("Đã khôi phục dữ liệu mẫu.", "success");
         renderAll();
       }
     });
 
-    // Banner Guest buttons
-    $("btnBannerLogin").addEventListener("click", () => {
-      switchAuthTab("login");
-      openModal("authModal");
-    });
-    $("btnBannerRegister").addEventListener("click", () => {
-      switchAuthTab("register");
-      openModal("authModal");
-    });
-
-    // Auth Modal tabs & forms
+    // Auth Modal
     $("tabBtnLogin").addEventListener("click", () => switchAuthTab("login"));
     $("tabBtnRegister").addEventListener("click", () => switchAuthTab("register"));
 
@@ -1173,18 +1172,25 @@
       renderAll();
     });
 
-    // Tìm kiếm & Bộ lọc
+    // Tìm kiếm toàn cục
     $("globalSearchForm").addEventListener("submit", (e) => {
       e.preventDefault();
       state.searchQuery = $("globalSearchInput").value;
+      if (state.activeTab === "home") state.activeTab = "feed";
       renderAll();
     });
+
     $("globalSearchInput").addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
       renderPosts();
       renderResources();
     });
 
+    // Bộ lọc Thảo luận & Tài liệu
+    $("postTopicSelect").addEventListener("change", (e) => {
+      state.selectedTopic = e.target.value;
+      renderPosts();
+    });
     $("postSortSelect").addEventListener("change", (e) => {
       state.postSort = e.target.value;
       renderPosts();
@@ -1199,11 +1205,16 @@
       state.postSort = "newest";
       state.postScope = "all";
       $("globalSearchInput").value = "";
+      $("postTopicSelect").value = "all";
       $("postSortSelect").value = "newest";
       $("postScopeFilter").value = "all";
       renderAll();
     });
 
+    $("resTopicSelect").addEventListener("change", (e) => {
+      state.selectedTopic = e.target.value;
+      renderResources();
+    });
     $("resourceTypeFilter").addEventListener("change", (e) => {
       state.resType = e.target.value;
       renderResources();
@@ -1217,7 +1228,7 @@
       renderResources();
     });
 
-    // Mở Modal Tạo bài thảo luận
+    // Tạo & Sửa bài thảo luận
     $("btnOpenCreatePost").addEventListener("click", () => {
       const ctx = requireLogin("tạo bài thảo luận");
       if (!ctx) return;
@@ -1228,7 +1239,6 @@
       openModal("postModal");
     });
 
-    // Lưu Bài thảo luận (Tạo mới hoặc Chỉnh sửa)
     $("postForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const ctx = requireLogin("đăng bài thảo luận");
@@ -1269,9 +1279,7 @@
         });
         Storage.saveDB(db);
         showToast(
-          Auth.isModerator(user)
-            ? "Đã đăng bài thảo luận thành công!"
-            : "Đã gửi bài! Bài viết đang ở trạng thái Chờ kiểm duyệt (bạn vẫn xem/sửa được).",
+          Auth.isModerator(user) ? "Đã đăng bài thành công!" : "Đã gửi bài! Bài đang chờ Kiểm duyệt viên duyệt.",
           "success"
         );
       }
@@ -1280,7 +1288,7 @@
       renderAll();
     });
 
-    // Mở & Lưu Chia sẻ tài liệu
+    // Chia sẻ tài liệu
     $("btnOpenShareResource").addEventListener("click", () => {
       const ctx = requireLogin("chia sẻ tài liệu");
       if (!ctx) return;
@@ -1293,7 +1301,6 @@
       const ctx = requireLogin("chia sẻ tài liệu");
       if (!ctx) return;
       const { db, user } = ctx;
-
       db.resources.unshift({
         id: "r_" + Date.now(),
         authorId: user.id,
@@ -1311,20 +1318,18 @@
         savedCount: 0,
         createdAt: new Date().toISOString()
       });
-
       Storage.saveDB(db);
       closeModal("resourceModal");
       showToast("Đã chia sẻ tài liệu thành công!", "success");
       renderAll();
     });
 
-    // Gửi báo cáo nội dung
+    // Báo cáo nội dung
     $("reportForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const ctx = requireLogin("báo cáo nội dung");
       if (!ctx) return;
       const { db, user } = ctx;
-
       const targetType = $("reportTargetType").value;
       const targetId = $("reportTargetId").value;
       const existingCount = db.reports.filter((rp) => rp.targetId === targetId && rp.status === "pending").length;
@@ -1341,14 +1346,12 @@
         resolutionNote: "",
         createdAt: new Date().toISOString()
       });
-
       Storage.saveDB(db);
       closeModal("reportModal");
       showToast("Đã gửi báo cáo tới Người kiểm duyệt.", "success");
       renderAll();
     });
 
-    // Event Delegation cho toàn bộ nút hành động trong #mainContent & Modal
     document.addEventListener("click", handleActionClick);
     document.addEventListener("change", handleActionChange);
     document.addEventListener("submit", handleDynamicFormSubmit);
@@ -1360,7 +1363,11 @@
     const action = btn.dataset.action;
     const id = btn.dataset.id;
 
-    // Mở xem chi tiết tài liệu (Guest cũng xem được tài liệu Public)
+    if (action === "open-post-detail") {
+      renderPostDetailModal(id);
+      return;
+    }
+
     if (action === "open-resource") {
       const db = Storage.getDB();
       const res = db.resources.find((r) => r.id === id);
@@ -1370,7 +1377,7 @@
       $("viewResourceBody").innerHTML = `
         <div class="stack-form">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <span class="resource-type-pill">${escapeHTML(res.type)}</span>
+            <span class="badge badge-topic">${escapeHTML(res.type)}</span>
             <span class="badge badge-topic">${escapeHTML(res.topic)}</span>
             <span class="badge badge-${res.scope}">${scopeLabel(res.scope)}</span>
           </div>
@@ -1386,14 +1393,12 @@
       return;
     }
 
-    // Các hành động dưới đây yêu cầu đăng nhập
     if (action === "like-post" || action === "dislike-post") {
       const ctx = requireLogin("tương tác bài viết");
       if (!ctx) return;
       const { db, user } = ctx;
       const post = db.posts.find((p) => p.id === id);
       if (!post) return;
-
       if (action === "like-post") {
         const idx = post.likes.indexOf(user.id);
         if (idx >= 0) post.likes.splice(idx, 1);
@@ -1425,7 +1430,7 @@
         showToast("Đã bỏ lưu bài viết.");
       } else {
         user.savedPosts.push(id);
-        showToast("Đã lưu bài viết vào hồ sơ cá nhân.", "success");
+        showToast("Đã lưu bài viết!", "success");
       }
       Storage.saveDB(db);
       renderAll();
@@ -1485,7 +1490,6 @@
       return;
     }
 
-    // Tài liệu actions
     if (action === "save-resource") {
       const ctx = requireLogin("lưu tài liệu");
       if (!ctx) return;
@@ -1545,13 +1549,13 @@
       const { db, user } = ctx;
       const friends = db.users.filter((u) => user.friends.includes(u.id));
       if (friends.length === 0) {
-        showToast("Bạn cần kết bạn trước khi gửi tài liệu riêng cho bạn bè.", "error");
+        showToast("Bạn cần kết bạn trước khi gửi tài liệu.", "error");
         return;
       }
       $("shareToFriendBody").innerHTML = `
         <form class="stack-form" data-action="submit-share-friend" data-id="${id}">
           <div class="form-group">
-            <label for="shareFriendSelect">Chọn người bạn nhận tài liệu:</label>
+            <label for="shareFriendSelect">Chọn người bạn nhận:</label>
             <select id="shareFriendSelect" required>
               ${friends.map((f) => `<option value="${f.id}">${escapeHTML(f.fullName)}</option>`).join("")}
             </select>
@@ -1567,7 +1571,6 @@
       return;
     }
 
-    // Kết bạn actions
     if (action === "add-friend") {
       const ctx = requireLogin("kết bạn");
       if (!ctx) return;
@@ -1628,7 +1631,6 @@
       return;
     }
 
-    // Kiểm duyệt viên actions
     if (action.startsWith("mod-") || action.startsWith("report-")) {
       const ctx = requireLogin("kiểm duyệt nội dung");
       if (!ctx || !Auth.isModerator(ctx.user)) return;
@@ -1650,7 +1652,7 @@
           p.status = "needs_edit";
           p.modNote = reason;
           db.modLogs.push({ id: "l_" + Date.now(), modId: user.id, action: "Yêu cầu sửa bài", targetTitle: p.title, createdAt: new Date().toISOString() });
-          showToast("Đã gửi yêu cầu chỉnh sửa tới tác giả.");
+          showToast("Đã gửi yêu cầu chỉnh sửa.");
         }
       } else if (action === "mod-delete-post") {
         const p = db.posts.find((x) => x.id === id);
@@ -1795,12 +1797,11 @@
       const ctx = requireLogin("nhắn tin");
       if (!ctx || !state.activeChatFriendId) return;
       const { db, user } = ctx;
-      const input = $("friendChatInput");
       db.messages.push({
         id: "m_" + Date.now(),
         fromId: user.id,
         toId: state.activeChatFriendId,
-        text: input.value.trim(),
+        text: $("friendChatInput").value.trim(),
         createdAt: new Date().toISOString()
       });
       Storage.saveDB(db);
@@ -1823,7 +1824,6 @@
     }
   }
 
-  // Khởi chạy ứng dụng khi DOM sẵn sàng
   document.addEventListener("DOMContentLoaded", () => {
     bindGlobalEvents();
     renderAll();
