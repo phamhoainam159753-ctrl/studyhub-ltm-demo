@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho Tài nguyên Học tập — StudyHub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="resources">
+  <header class="site-header" id="siteHeader"></header>
+
+  <main class="container page-container">
+    <div class="section-header-row">
+      <div>
+        <h1>📚 Kho Tài nguyên Học tập</h1>
+        <p class="subtitle">Chia sẻ, tìm kiếm, lọc theo chủ đề, sắp xếp và lưu tài liệu học phần Lập trình mạng.</p>
+      </div>
+      <button type="button" id="btnOpenShareResource" class="btn btn-primary">+ Chia sẻ tài liệu</button>
+    </div>
+
+    <!-- Thanh công cụ tìm kiếm, lọc & sắp xếp -->
+    <div class="toolbar card">
+      <div class="filter-group">
+        <label for="resKeywordInput">Từ khóa:</label>
+        <input type="search" id="resKeywordInput" placeholder="Tên tài liệu, mô tả..." style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;" />
+      </div>
+      <div class="filter-group">
+        <label for="resTopicSelect">Chủ đề:</label>
+        <select id="resTopicSelect">
+          <option value="all">Tất cả chủ đề</option>
+          <option value="HTML & Form">HTML & Form</option>
+          <option value="CSS & Responsive">CSS & Responsive</option>
+          <option value="JavaScript & DOM">JavaScript & DOM</option>
+          <option value="LocalStorage & API">LocalStorage & API</option>
+          <option value="Hỏi đáp Đồ án">Hỏi đáp Đồ án</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="resourceTypeFilter">Loại:</label>
+        <select id="resourceTypeFilter">
+          <option value="all">Tất cả</option>
+          <option value="PDF">PDF</option>
+          <option value="Slide">Slide</option>
+          <option value="Code">Code</option>
+          <option value="Video">Video</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="resourceSortSelect">Sắp xếp:</label>
+        <select id="resourceSortSelect">
+          <option value="newest">Mới nhất</option>
+          <option value="most_saved">Được lưu nhiều nhất</option>
+          <option value="most_helpful">Hữu ích nhất</option>
+          <option value="az">Tên A → Z</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="resourceScopeFilter">Phạm vi:</label>
+        <select id="resourceScopeFilter">
+          <option value="all">Tất cả</option>
+          <option value="public">🌐 Public</option>
+          <option value="friends">👥 Friends</option>
+          <option value="only_me">🔒 Only Me</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="resourcesGrid" class="coursera-grid-3"></div>
+  </main>
+
+  <!-- Modal Chia sẻ Tài liệu -->
+  <div id="resourceModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resourceModalTitle">
+    <div class="modal-backdrop" id="resModalBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="resourceModalTitle">Chia sẻ tài liệu học tập</h2>
+        <button type="button" class="btn-icon" id="resModalClose" aria-label="Đóng">✕</button>
+      </div>
+      <form id="resourceForm" class="modal-body stack-form">
+        <div class="form-group">
+          <label for="resTitle">Tên tài liệu *</label>
+          <input type="text" id="resTitle" required placeholder="VD: Slide DOM & Event nâng cao" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="resTopic">Chủ đề *</label>
+            <select id="resTopic" required>
+              <option value="HTML & Form">HTML & Form</option>
+              <option value="CSS & Responsive">CSS & Responsive</option>
+              <option value="JavaScript & DOM">JavaScript & DOM</option>
+              <option value="LocalStorage & API">LocalStorage & API</option>
+              <option value="Hỏi đáp Đồ án">Hỏi đáp Đồ án</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="resType">Định dạng *</label>
+            <select id="resType" required>
+              <option value="PDF">PDF</option>
+              <option value="Slide">Slide</option>
+              <option value="Code">Code</option>
+              <option value="Video">Video</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="resScope">Phạm vi chia sẻ *</label>
+          <select id="resScope" required>
+            <option value="public">🌐 Public (Công khai)</option>
+            <option value="friends">👥 Friends (Bạn bè)</option>
+            <option value="only_me">🔒 Only Me (Riêng tư)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="resUrl">Đường dẫn tài liệu *</label>
+          <input type="text" id="resUrl" required placeholder="https://... hoặc D:\Study\Lập trình mạng\..." />
+        </div>
+        <div class="form-group">
+          <label for="resDesc">Mô tả tóm tắt *</label>
+          <textarea id="resDesc" rows="3" required placeholder="Tài liệu này giúp ích gì cho người học?"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="resModalCancel">Hủy</button>
+          <button type="submit" class="btn btn-primary">Chia sẻ tài liệu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Mở xem Chi tiết Tài liệu -->
+  <div id="viewResourceModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="viewResourceTitle">
+    <div class="modal-backdrop" id="viewResBackdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="viewResourceTitle">Chi tiết tài liệu</h2>
+        <button type="button" class="btn-icon" id="viewResClose" aria-label="Đóng">✕</button>
+      </div>
+      <div id="viewResourceBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Gửi tài liệu cho bạn bè -->
+  <div id="shareToFriendModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="shareFriendBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2>📤 Gửi tài liệu cho bạn bè</h2>
+        <button type="button" class="btn-icon" id="shareFriendClose" aria-label="Đóng">✕</button>
+      </div>
+      <div id="shareToFriendBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>StudyHub</strong> — Kho Tài nguyên Học tập số (HTML, CSS, JS thuần).</div>
+      <div>Phụ trách: Thành viên B (Nam)</div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/resources.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm duyệt & Điều hành Hệ thống — StudyHub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="admin">
+  <header class="site-header" id="siteHeader"></header>
+
+  <main class="container page-container">
+    <div class="section-header-row">
+      <div>
+        <h1>🛡️ Trung tâm Kiểm duyệt & Điều hành Hệ thống</h1>
+        <p class="subtitle">Duyệt bài thảo luận/tài liệu (Approve / Request Changes / Remove), xử lý báo cáo vi phạm và thống kê cộng đồng.</p>
+      </div>
+    </div>
+
+    <div id="adminContainer">
+      <!-- Render động bởi admin.js (chỉ cho phép role === 'mod') -->
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>StudyHub</strong> — Trang Kiểm duyệt Nội dung & Thống kê Cộng đồng (HTML, CSS, JS thuần).</div>
+      <div>Phụ trách: Thành viên B (Nam)</div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

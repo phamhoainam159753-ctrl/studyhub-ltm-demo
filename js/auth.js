@@ -1,62 +1,37 @@
 /**
- * auth.js - Quản lý Đăng ký, Đăng nhập, Đăng xuất và Phân quyền 3 tác nhân
- * Tác nhân: Guest (Khách thăm), User (Người đăng bài), Moderator (Người kiểm duyệt)
+ * auth.js - Xử lý Đăng ký, Đăng nhập và Phân quyền điều hướng theo 3 tác nhân
+ * Phụ trách: Thành viên A (Mạnh) - Phần B
  */
 
 const Auth = {
-  /**
-   * Trả về object người dùng đang đăng nhập, hoặc null nếu là Khách thăm.
-   */
-  getCurrentUser(db) {
-    const id = Storage.getCurrentUserId();
-    if (!id) return null;
-    return db.users.find((u) => u.id === id) || null;
-  },
-
-  /**
-   * Kiểm tra người dùng có phải Người kiểm duyệt hay không.
-   */
-  isModerator(user) {
-    return Boolean(user && user.role === "moderator");
-  },
-
-  /**
-   * Đăng nhập bằng username & password.
-   */
   login(username, password) {
-    const db = Storage.getDB();
-    const user = db.users.find(
+    const users = StudyHub.getUsers();
+    const user = users.find(
       (u) => u.username.toLowerCase() === username.trim().toLowerCase() && u.password === password
     );
     if (!user) {
       return { ok: false, message: "Tên đăng nhập hoặc mật khẩu không đúng." };
     }
-    Storage.setCurrentUserId(user.id);
+    StudyHub.setCurrentUser(user);
     return { ok: true, user };
   },
 
-  /**
-   * Đăng nhập nhanh cho tài khoản demo (dùng khi kiểm thử & vấn đáp).
-   */
   quickLogin(username) {
-    const db = Storage.getDB();
-    const user = db.users.find((u) => u.username === username);
+    const users = StudyHub.getUsers();
+    const user = users.find((u) => u.username === username);
     if (!user) return { ok: false, message: "Không tìm thấy tài khoản mẫu." };
-    Storage.setCurrentUserId(user.id);
+    StudyHub.setCurrentUser(user);
     return { ok: true, user };
   },
 
-  /**
-   * Đăng ký tài khoản Người đăng bài mới.
-   */
   register({ fullName, username, email, major, password }) {
-    const db = Storage.getDB();
+    const users = StudyHub.getUsers();
     const cleanUser = username.trim().toLowerCase();
 
     if (cleanUser.length < 3) {
       return { ok: false, message: "Tên đăng nhập phải có ít nhất 3 ký tự." };
     }
-    if (db.users.some((u) => u.username.toLowerCase() === cleanUser)) {
+    if (users.some((u) => u.username.toLowerCase() === cleanUser)) {
       return { ok: false, message: "Tên đăng nhập này đã tồn tại." };
     }
 
@@ -68,34 +43,84 @@ const Auth = {
       email: email.trim(),
       major: major.trim() || "Công nghệ thông tin",
       bio: "Thành viên mới của cộng đồng StudyHub.",
-      role: "user",
+      role: "user", // Tài khoản mới luôn là Người đăng bài
       friends: [],
+      friendRequests: [],
       friendRequestsSent: [],
-      friendRequestsReceived: [],
-      savedResources: [],
       savedPosts: [],
       sharedNotifications: []
     };
 
-    db.users.push(newUser);
-    Storage.saveDB(db);
-    Storage.setCurrentUserId(newUser.id);
+    users.push(newUser);
+    StudyHub.saveUsers(users);
+    StudyHub.setCurrentUser(newUser);
     return { ok: true, user: newUser };
-  },
-
-  /**
-   * Đăng xuất về chế độ Khách thăm.
-   */
-  logout() {
-    Storage.setCurrentUserId(null);
-  },
-
-  /**
-   * Lấy chữ cái đầu làm avatar hiển thị.
-   */
-  getInitials(fullName) {
-    if (!fullName) return "?";
-    const parts = fullName.trim().split(/\s+/);
-    return parts[parts.length - 1][0].toUpperCase();
   }
 };
+
+document.addEventListener("DOMContentLoaded", () => {
+  StudyHub.renderSharedHeader("auth");
+
+  const tabBtnLogin = document.getElementById("tabBtnLogin");
+  const tabBtnRegister = document.getElementById("tabBtnRegister");
+  const loginForm = document.getElementById("loginForm");
+  const registerForm = document.getElementById("registerForm");
+  const loginError = document.getElementById("loginError");
+  const registerError = document.getElementById("registerError");
+
+  function switchTab(mode) {
+    const isLogin = mode !== "register";
+    tabBtnLogin.classList.toggle("active", isLogin);
+    tabBtnRegister.classList.toggle("active", !isLogin);
+    loginForm.classList.toggle("hidden", !isLogin);
+    registerForm.classList.toggle("hidden", isLogin);
+    loginError.classList.add("hidden");
+    registerError.classList.add("hidden");
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  switchTab(params.get("mode"));
+
+  tabBtnLogin.addEventListener("click", () => switchTab("login"));
+  tabBtnRegister.addEventListener("click", () => switchTab("register"));
+
+  loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const res = Auth.login(
+      document.getElementById("loginUsername").value,
+      document.getElementById("loginPassword").value
+    );
+    if (!res.ok) {
+      loginError.textContent = res.message;
+      loginError.classList.remove("hidden");
+      return;
+    }
+    window.location.href = StudyHub.isModerator(res.user) ? "admin.html" : "index.html";
+  });
+
+  document.querySelectorAll(".quick-login-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = Auth.quickLogin(btn.dataset.user);
+      if (res.ok) {
+        window.location.href = StudyHub.isModerator(res.user) ? "admin.html" : "index.html";
+      }
+    });
+  });
+
+  registerForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const res = Auth.register({
+      fullName: document.getElementById("regFullName").value,
+      username: document.getElementById("regUsername").value,
+      email: document.getElementById("regEmail").value,
+      major: document.getElementById("regMajor").value,
+      password: document.getElementById("regPassword").value
+    });
+    if (!res.ok) {
+      registerError.textContent = res.message;
+      registerError.classList.remove("hidden");
+      return;
+    }
+    window.location.href = "index.html";
+  });
+});

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chi tiết Bài thảo luận — StudyHub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="detail">
+  <header class="site-header" id="siteHeader"></header>
+
+  <main class="container page-container">
+    <div style="margin-bottom:16px;">
+      <a href="index.html#discussionsSection" class="btn btn-outline btn-sm">← Quay lại Bảng tin Thảo luận</a>
+    </div>
+
+    <div id="postDetailContainer">
+      <!-- Render chi tiết bài viết, chỉnh sửa, tương tác Like/Dislike, bình luận nhiều cấp bởi posts.js -->
+    </div>
+  </main>
+
+  <!-- Modal Chỉnh sửa Bài thảo luận -->
+  <div id="editPostModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editPostModalTitle">
+    <div class="modal-backdrop" id="editPostBackdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="editPostModalTitle">Chỉnh sửa bài thảo luận</h2>
+        <button type="button" class="btn-icon" id="editPostClose" aria-label="Đóng">✕</button>
+      </div>
+      <form id="editPostForm" class="modal-body stack-form">
+        <div class="form-group">
+          <label for="editPostTitle">Tiêu đề bài thảo luận *</label>
+          <input type="text" id="editPostTitle" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editPostTopic">Chủ đề *</label>
+            <select id="editPostTopic" required>
+              <option value="HTML & Form">HTML & Form</option>
+              <option value="CSS & Responsive">CSS & Responsive</option>
+              <option value="JavaScript & DOM">JavaScript & DOM</option>
+              <option value="LocalStorage & API">LocalStorage & API</option>
+              <option value="Hỏi đáp Đồ án">Hỏi đáp Đồ án</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editPostScope">Phạm vi hiển thị *</label>
+            <select id="editPostScope" required>
+              <option value="public">🌐 Public (Mọi người)</option>
+              <option value="friends">👥 Friends (Bạn bè)</option>
+              <option value="only_me">🔒 Only Me (Chỉ mình tôi)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editPostContent">Nội dung chi tiết *</label>
+          <textarea id="editPostContent" rows="5" required></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editPostMediaType">Đính kèm Media</label>
+            <select id="editPostMediaType">
+              <option value="none">Không đính kèm</option>
+              <option value="image">Hình ảnh (URL)</option>
+              <option value="video">Video MP4 / YouTube (URL)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editPostMediaUrl">Liên kết ảnh / video</label>
+            <input type="url" id="editPostMediaUrl" placeholder="https://..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="editPostCancel">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>StudyHub</strong> — Chi tiết Thảo luận & Bình luận nhiều cấp.</div>
+      <div>Hỗ trợ đính kèm hình ảnh, video & kiểm soát phạm vi hiển thị.</div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/posts.js"></script>
+</body>
+</html>

@@ -159,11 +159,13 @@ a:hover {
   color: var(--text);
   display: flex;
   justify-content: space-between;
+  text-decoration: none;
 }
 
 .dropdown-item:hover {
   background: var(--primary-soft);
   color: var(--primary);
+  text-decoration: none;
 }
 
 .search-bar {
@@ -269,12 +271,14 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  text-decoration: none;
   transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
 
 .nav-link:hover {
   color: var(--primary);
   background: var(--surface-soft);
+  text-decoration: none;
 }
 
 .nav-link.active {
@@ -816,7 +820,12 @@ a:hover {
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
+  text-decoration: none;
   transition: all 0.15s;
+}
+
+.btn:hover {
+  text-decoration: none;
 }
 
 .btn-lg {
@@ -1378,4 +1387,18 @@ a:hover {
   .user-pill span:last-child {
     display: none;
   }
+}
+
+/* Trang Đăng nhập / Đăng ký riêng (auth.html) */
+.auth-page-wrapper {
+  min-height: calc(100vh - 180px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 16px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 480px;
 }

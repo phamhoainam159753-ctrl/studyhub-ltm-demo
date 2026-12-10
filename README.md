@@ -2,32 +2,23 @@
 
 🌐 **Link chạy Demo trực tiếp (GitHub Pages):** https://phamhoainam159753-ctrl.github.io/studyhub-ltm-demo/
 
-Dự án cuối kỳ môn **Lập trình mạng**, xây dựng hoàn toàn bằng **HTML5, CSS3 và JavaScript thuần (Vanilla JS)**, lưu trữ dữ liệu phía client qua `localStorage`.
+Dự án cuối kỳ môn **Lập trình mạng**, xây dựng hoàn toàn bằng **HTML5, CSS3 và JavaScript thuần (Vanilla JS)**, tổ chức theo **Khung chia báo cáo đồ án (Nhóm 2 người: Mạnh - A, Nam - B)**.
 
-## 1. Cấu trúc thư mục
+## 1. Cấu trúc thư mục & Phân công theo khung báo cáo
 
-- `index.html` — Cấu trúc HTML5 ngữ nghĩa (`header`, `nav`, `main`, `aside`, `section`, `article`, `table`, `form`, `video`, `figure`, `details`, `footer`).
-- `css/style.css` — Giao diện hiện đại dùng CSS Grid, Flexbox, biến CSS và `@media` responsive cho Desktop, Tablet, Mobile.
-- `js/data.js` — Dữ liệu mẫu ban đầu (tài khoản, bài thảo luận, tài liệu môn Lập trình mạng, báo cáo, tin nhắn).
-- `js/storage.js` — Các hàm đọc/ghi/khôi phục dữ liệu với `localStorage`.
-- `js/auth.js` — Xử lý Đăng ký, Đăng nhập, Đăng xuất và phân quyền 3 tác nhân.
-- `js/app.js` — Logic điều khiển toàn bộ chức năng: Thảo luận, Tài liệu, Kết nối bạn bè, Cá nhân, Kiểm duyệt.
+| File / Thư mục | Vai trò chức năng | Phân công |
+| :--- | :--- | :--- |
+| `css/style.css` | Khung giao diện chung phong cách Coursera, Header 2 tầng, Responsive (`@media`) | Thành viên A |
+| `js/data.js` | Khởi tạo dữ liệu mẫu & quản lý 4 khóa `localStorage` dùng chung (`studyhub_users`, `studyhub_current_user`, `studyhub_posts`, `studyhub_resources`) + báo cáo/nhật ký | Thành viên B |
+| `auth.html`, `js/auth.js` | Đăng ký, Đăng nhập & phân quyền điều hướng 3 tác nhân (Khách thăm, Người đăng bài, Người kiểm duyệt) | Thành viên A |
+| `index.html`, `js/posts.js` | Trang chủ & Bảng tin thảo luận, lọc hiển thị theo 3 phạm vi (`Public`, `Friends`, `Only Me`) | Thành viên B |
+| `post-detail.html`, `js/posts.js` | Chi tiết bài viết: đăng/sửa bài, đính kèm ảnh/video, Like/Dislike, bình luận nhiều cấp | Thành viên A |
+| `resources.html`, `js/resources.js` | Kho tài nguyên: chia sẻ, tìm kiếm, lọc theo chủ đề/loại, sắp xếp, lưu (`savedBy`) & báo cáo | Thành viên B |
+| `profile.html`, `js/profile.js` | Trang Cá nhân: cập nhật hồ sơ, gửi/chấp nhận lời mời kết bạn, nhắn tin, thống kê hoạt động | Thành viên A |
+| `admin.html`, `js/admin.js` | Trang Kiểm duyệt: duyệt nội dung (`Approve` / `Request Changes` / `Remove`), xử lý Report & thống kê cộng đồng | Thành viên B |
 
-## 2. Tài khoản mẫu (Mật khẩu mặc định: `123456`)
+## 2. Tài khoản mẫu theo 3 tác nhân (Mật khẩu: `123456`)
 
-| Vai trò | Tên đăng nhập | Mật khẩu | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| Người đăng bài | `minhanh` | `123456` | Đã kết bạn với `hoangnam` |
-| Người đăng bài | `hoangnam` | `123456` | Đã kết bạn với `minhanh` |
-| Người đăng bài | `thuha` | `123456` | Có lời mời kết bạn đang chờ |
-| Người kiểm duyệt | `mod_thayhung` | `123456` | Có quyền duyệt bài, xử lý báo cáo |
-| Khách thăm | *(Chưa đăng nhập)* | - | Xem bài viết & tài liệu `Public` |
-
-## 3. Hướng dẫn gắn Tên miền riêng (Custom Domain)
-
-1. Đăng ký tên miền (sinh viên Việt Nam có thể đăng ký miễn phí tên miền `.id.vn` tại các nhà đăng ký như Nhân Hòa, Tenten, P.A Việt Nam với CCCD/thẻ sinh viên, hoặc mua `.com`/`.vn`).
-2. Vào **Settings → Pages** của repository GitHub này, nhập tên miền vào mục **Custom domain**.
-3. Tại trang quản lý DNS của tên miền (hoặc Cloudflare), trỏ bản ghi:
-   - `CNAME` (`www`) → `<username>.github.io`
-   - 4 bản ghi `A` (`@`) → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`.
-4. Bật **Enforce HTTPS** trong GitHub Pages sau khi DNS cập nhật xong.
+- **Người đăng bài (`role: 'user'`):** `minhanh`, `hoangnam`, `thuha`
+- **Người kiểm duyệt (`role: 'mod'`):** `mod_thayhung`
+- **Khách thăm:** Chưa đăng nhập (`studyhub_current_user === null`), chỉ xem nội dung `Public`.

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập & Đăng ký — StudyHub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="auth">
+  <header class="site-header" id="siteHeader"></header>
+
+  <main class="auth-page-wrapper">
+    <section class="card auth-card">
+      <h1 style="margin:0 0 6px;font-size:1.5rem;">Chào mừng đến với StudyHub</h1>
+      <p class="subtitle" style="margin-bottom:16px;">Đăng nhập hoặc tạo tài khoản miễn phí để tham gia thảo luận & chia sẻ tài liệu.</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="tabBtnLogin">Đăng nhập</button>
+        <button type="button" class="auth-tab-btn" id="tabBtnRegister">Đăng ký tài khoản</button>
+      </div>
+
+      <!-- Form Đăng nhập -->
+      <form id="loginForm" class="stack-form">
+        <div class="form-group">
+          <label for="loginUsername">Tên đăng nhập</label>
+          <input type="text" id="loginUsername" required placeholder="VD: minhanh" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Mật khẩu</label>
+          <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu..." />
+        </div>
+        <p id="loginError" class="form-error hidden"></p>
+        <button type="submit" class="btn btn-primary full-width">Đăng nhập</button>
+
+        <fieldset class="demo-accounts-box">
+          <legend>Đăng nhập nhanh theo 3 tác nhân (Demo)</legend>
+          <div class="quick-login-grid">
+            <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="minhanh">👤 Minh Anh (Người đăng bài)</button>
+            <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="hoangnam">👤 Hoàng Nam (Bạn bè)</button>
+            <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="mod_thayhung">🛡️ Thầy Hùng (Kiểm duyệt)</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <!-- Form Đăng ký -->
+      <form id="registerForm" class="stack-form hidden">
+        <div class="form-group">
+          <label for="regFullName">Họ và tên</label>
+          <input type="text" id="regFullName" required placeholder="VD: Trần Thị Lan" />
+        </div>
+        <div class="form-group">
+          <label for="regUsername">Tên đăng nhập</label>
+          <input type="text" id="regUsername" required minlength="3" placeholder="VD: tranlan" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email</label>
+          <input type="email" id="regEmail" required placeholder="lan@student.edu.vn" />
+        </div>
+        <div class="form-group">
+          <label for="regMajor">Chuyên ngành</label>
+          <input type="text" id="regMajor" value="Công nghệ thông tin" />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Mật khẩu</label>
+          <input type="password" id="regPassword" required minlength="4" placeholder="Tối thiểu 4 ký tự" />
+        </div>
+        <p id="registerError" class="form-error hidden"></p>
+        <button type="submit" class="btn btn-primary full-width">Tạo tài khoản mới</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>StudyHub</strong> — Dự án cuối kỳ môn Lập trình mạng (HTML, CSS, JS thuần).</div>
+      <div>Phân chia mô hình 2 thành viên • Hỗ trợ 3 tác nhân.</div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
