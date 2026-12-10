@@ -1,5 +1,7 @@
 # StudyHub — Website Thảo luận & Chia sẻ Tài nguyên Học tập
 
+🌐 **Link chạy Demo trực tiếp (GitHub Pages):** https://phamhoainam159753-ctrl.github.io/studyhub-ltm-demo/
+
 Dự án cuối kỳ môn **Lập trình mạng**, xây dựng hoàn toàn bằng **HTML5, CSS3 và JavaScript thuần (Vanilla JS)**, lưu trữ dữ liệu phía client qua `localStorage`.
 
 ## 1. Cấu trúc thư mục
