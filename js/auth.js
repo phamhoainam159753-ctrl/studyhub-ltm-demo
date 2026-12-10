@@ -16,14 +16,6 @@ const Auth = {
     return { ok: true, user };
   },
 
-  quickLogin(username) {
-    const users = StudyHub.getUsers();
-    const user = users.find((u) => u.username === username);
-    if (!user) return { ok: false, message: "Không tìm thấy tài khoản mẫu." };
-    StudyHub.setCurrentUser(user);
-    return { ok: true, user };
-  },
-
   register({ fullName, username, email, major, password }) {
     const users = StudyHub.getUsers();
     const cleanUser = username.trim().toLowerCase();
@@ -98,15 +90,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     window.location.href = StudyHub.isModerator(res.user) ? "admin.html" : "index.html";
-  });
-
-  document.querySelectorAll(".quick-login-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const res = Auth.quickLogin(btn.dataset.user);
-      if (res.ok) {
-        window.location.href = StudyHub.isModerator(res.user) ? "admin.html" : "index.html";
-      }
-    });
   });
 
   registerForm.addEventListener("submit", (e) => {

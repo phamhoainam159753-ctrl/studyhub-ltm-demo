@@ -615,6 +615,7 @@ const StudyHub = {
           <div class="header-brand-group">
             <button id="btnMobileMenu" class="btn-icon mobile-only" aria-label="Mở menu">☰</button>
             <a href="index.html" class="logo">
+              <img src="favicon.svg" alt="SH" class="logo-icon-img" />
               <span class="logo-text">Study<strong>Hub</strong></span>
             </a>
 
