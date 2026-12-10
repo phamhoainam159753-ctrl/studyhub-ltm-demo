@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyHub - Cộng đồng Thảo luận & Chia sẻ Tài nguyên Học tập</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ================= HEADER & THANH ĐIỀU HƯỚNG ================= -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <button id="btnMobileMenu" class="btn-icon mobile-only" aria-label="Mở menu">☰</button>
+        <a href="#feed" class="logo" id="logoLink">
+          <span class="logo-badge">SH</span>
+          <span class="logo-text">Study<strong>Hub</strong></span>
+        </a>
+      </div>
+
+      <!-- Thanh tìm kiếm toàn cục -->
+      <form class="search-bar" id="globalSearchForm" role="search">
+        <label for="globalSearchInput" class="sr-only">Tìm kiếm bài thảo luận hoặc tài liệu</label>
+        <input
+          type="search"
+          id="globalSearchInput"
+          placeholder="Tìm bài thảo luận, tài liệu, chủ đề (VD: HTML, DOM, Flexbox)..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
+      </form>
+
+      <!-- Khu vực tài khoản người dùng -->
+      <div class="header-actions" id="headerAuthArea">
+        <!-- Render động bởi auth.js -->
+      </div>
+    </div>
+
+    <!-- Navigation chính -->
+    <nav class="main-nav" aria-label="Điều hướng chính">
+      <div class="container nav-inner">
+        <ul class="nav-list" id="mainNavList">
+          <li><button class="nav-link active" data-tab="feed">💬 Thảo luận</button></li>
+          <li><button class="nav-link" data-tab="resources">📚 Tài liệu</button></li>
+          <li><button class="nav-link" data-tab="friends">🤝 Kết nối <span class="badge-pill hidden" id="navFriendBadge">0</span></button></li>
+          <li><button class="nav-link" data-tab="profile">👤 Cá nhân</button></li>
+          <li class="hidden" id="navModItem">
+            <button class="nav-link nav-mod" data-tab="moderator">
+              🛡️ Kiểm duyệt <span class="badge-pill badge-danger hidden" id="navModBadge">0</span>
+            </button>
+          </li>
+        </ul>
+        <div class="nav-meta">
+          <span id="roleIndicator" class="role-chip role-guest">Khách thăm</span>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ================= KHUNG NỘI DUNG CHÍNH ================= -->
+  <div class="container layout-grid">
+    <!-- SIDEBAR TRÁI: Bộ lọc chủ đề & Giới thiệu nhanh -->
+    <aside class="sidebar-left" id="sidebarLeft">
+      <section class="card">
+        <h2 class="card-title">🏷️ Chủ đề học tập</h2>
+        <ul class="topic-list" id="topicFilterList">
+          <!-- Render động -->
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">🎥 Video hướng dẫn nổi bật</h2>
+        <figure class="media-figure">
+          <video controls preload="metadata" class="sidebar-video" poster="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=600&q=60">
+            <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4" />
+            Trình duyệt của bạn không hỗ trợ thẻ video HTML5.
+          </video>
+          <figcaption>Video minh họa kỹ năng trình bày & chia sẻ học liệu số.</figcaption>
+        </figure>
+      </section>
+
+      <section class="card">
+        <details open>
+          <summary class="card-title summary-toggle">ℹ️ Hướng dẫn nhanh</summary>
+          <ol class="guide-list">
+            <li><strong>Khách thăm:</strong> Xem tự do các bài thảo luận và tài liệu <em>Public</em>.</li>
+            <li><strong>Thành viên:</strong> Đăng bài, chia sẻ tài liệu, bình luận, kết bạn & lưu tài liệu.</li>
+            <li><strong>Kiểm duyệt viên:</strong> Duyệt nội dung, xử lý báo cáo & xem thống kê hệ thống.</li>
+          </ol>
+          <button id="btnResetDemoData" class="btn btn-outline btn-xs full-width" title="Khôi phục lại dữ liệu mẫu ban đầu">
+            🔄 Khôi phục dữ liệu mẫu
+          </button>
+        </details>
+      </section>
+    </aside>
+
+    <!-- CỘT CHÍNH: Nội dung theo từng tab -->
+    <main class="main-content" id="mainContent">
+      <!-- Banner thông báo cho khách thăm -->
+      <div id="guestBanner" class="alert-banner hidden">
+        <div>
+          <strong>Bạn đang xem với tư cách Khách thăm.</strong>
+          <span>Đăng nhập hoặc đăng ký để đăng bài thảo luận, chia sẻ tài liệu, bình luận và kết bạn!</span>
+        </div>
+        <div class="alert-actions">
+          <button class="btn btn-primary btn-sm" id="btnBannerLogin">Đăng nhập</button>
+          <button class="btn btn-outline btn-sm" id="btnBannerRegister">Đăng ký</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: THẢO LUẬN -->
+      <section id="tab-feed" class="tab-panel active">
+        <div class="section-header">
+          <div>
+            <h1>Diễn đàn Thảo luận</h1>
+            <p class="subtitle">Đặt câu hỏi, trao đổi lời giải và kết nối cùng cộng đồng học tập.</p>
+          </div>
+          <button id="btnOpenCreatePost" class="btn btn-primary">+ Tạo bài thảo luận</button>
+        </div>
+
+        <!-- Thanh lọc & sắp xếp bài thảo luận -->
+        <div class="toolbar card">
+          <div class="filter-group">
+            <label for="postSortSelect">Sắp xếp:</label>
+            <select id="postSortSelect">
+              <option value="newest">Mới nhất</option>
+              <option value="popular">Được quan tâm nhất</option>
+              <option value="helpful">Hữu ích nhất (Like cao)</option>
+              <option value="discussed">Nhiều bình luận nhất</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="postScopeFilter">Phạm vi:</label>
+            <select id="postScopeFilter">
+              <option value="all">Tất cả có thể xem</option>
+              <option value="public">Public</option>
+              <option value="friends">Friends</option>
+              <option value="only_me">Only Me</option>
+            </select>
+          </div>
+          <button id="btnClearFilters" class="btn btn-ghost btn-sm">Xóa bộ lọc</button>
+        </div>
+
+        <div id="postsContainer" class="stack-list">
+          <!-- Danh sách bài thảo luận render bằng JS -->
+        </div>
+      </section>
+
+      <!-- TAB 2: TÀI LIỆU -->
+      <section id="tab-resources" class="tab-panel hidden">
+        <div class="section-header">
+          <div>
+            <h1>Kho Tài liệu Học tập</h1>
+            <p class="subtitle">Tài nguyên môn Lập trình mạng và kiến thức nền tảng được cộng đồng chia sẻ.</p>
+          </div>
+          <button id="btnOpenShareResource" class="btn btn-primary">+ Chia sẻ tài liệu</button>
+        </div>
+
+        <div class="toolbar card">
+          <div class="filter-group">
+            <label for="resourceTypeFilter">Loại:</label>
+            <select id="resourceTypeFilter">
+              <option value="all">Tất cả loại</option>
+              <option value="PDF">PDF / Giáo trình</option>
+              <option value="Slide">Slide bài giảng</option>
+              <option value="Code">Mã nguồn / Bài tập</option>
+              <option value="Video">Video bài giảng</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="resourceSortSelect">Sắp xếp:</label>
+            <select id="resourceSortSelect">
+              <option value="newest">Mới nhất</option>
+              <option value="most_saved">Được lưu nhiều nhất</option>
+              <option value="most_helpful">Hữu ích nhất</option>
+              <option value="az">Tên A → Z</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="resourceScopeFilter">Phạm vi:</label>
+            <select id="resourceScopeFilter">
+              <option value="all">Tất cả</option>
+              <option value="public">Public</option>
+              <option value="friends">Friends</option>
+              <option value="only_me">Only Me</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="resourcesGrid" class="resource-grid">
+          <!-- Danh sách tài liệu render bằng JS -->
+        </div>
+      </section>
+
+      <!-- TAB 3: KẾT NỐI BẠN BÈ -->
+      <section id="tab-friends" class="tab-panel hidden">
+        <div class="section-header">
+          <div>
+            <h1>Kết nối Cộng đồng</h1>
+            <p class="subtitle">Kết bạn, trao đổi trực tiếp và chia sẻ tài liệu riêng tư cùng bạn bè.</p>
+          </div>
+        </div>
+        <div id="friendsContainer">
+          <!-- Render động bởi app.js -->
+        </div>
+      </section>
+
+      <!-- TAB 4: CÁ NHÂN & THỐNG KÊ -->
+      <section id="tab-profile" class="tab-panel hidden">
+        <div class="section-header">
+          <div>
+            <h1>Hồ sơ & Thống kê Cá nhân</h1>
+            <p class="subtitle">Quản lý thông tin tài khoản, bài viết, tài liệu đã chia sẻ và nội dung đã lưu.</p>
+          </div>
+        </div>
+        <div id="profileContainer">
+          <!-- Render động bởi app.js -->
+        </div>
+      </section>
+
+      <!-- TAB 5: KIỂM DUYỆT & THỐNG KÊ HỆ THỐNG (CHỈ MODERATOR) -->
+      <section id="tab-moderator" class="tab-panel hidden">
+        <div class="section-header">
+          <div>
+            <h1>Trung tâm Kiểm duyệt & Điều hành</h1>
+            <p class="subtitle">Kiểm tra nội dung chờ duyệt, xử lý báo cáo vi phạm và theo dõi hoạt động hệ thống.</p>
+          </div>
+        </div>
+        <div id="moderatorContainer">
+          <!-- Render động bởi app.js -->
+        </div>
+      </section>
+    </main>
+
+    <!-- SIDEBAR PHẢI: Nội dung quan tâm & Thống kê nhanh -->
+    <aside class="sidebar-right">
+      <section class="card">
+        <h2 class="card-title">🔥 Chủ đề được quan tâm</h2>
+        <div id="trendingTopicsBox" class="trending-list">
+          <!-- Render động -->
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">⭐ Nội dung hữu ích nhất</h2>
+        <ul id="helpfulContentList" class="compact-list">
+          <!-- Render động -->
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">📊 Thống kê cộng đồng</h2>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Chỉ số</th>
+              <th>Số lượng</th>
+            </tr>
+          </thead>
+          <tbody id="communityStatsBody">
+            <!-- Render động -->
+          </tbody>
+        </table>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>StudyHub</strong> — Dự án cuối kỳ môn Lập trình mạng (HTML, CSS, JavaScript thuần).</p>
+      <p class="footer-note">Hỗ trợ đầy đủ 3 tác nhân: Khách thăm • Người đăng bài • Người kiểm duyệt.</p>
+    </div>
+  </footer>
+
+  <!-- ================= CÁC MODAL (FORM TƯƠNG TÁC) ================= -->
+
+  <!-- Modal Đăng nhập / Đăng ký -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-backdrop" data-close-modal="authModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="authModalTitle">Đăng nhập StudyHub</h2>
+        <button class="btn-icon" data-close-modal="authModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-tabs">
+          <button class="auth-tab-btn active" id="tabBtnLogin">Đăng nhập</button>
+          <button class="auth-tab-btn" id="tabBtnRegister">Đăng ký tài khoản</button>
+        </div>
+
+        <!-- Form Đăng nhập -->
+        <form id="loginForm" class="stack-form">
+          <div class="form-group">
+            <label for="loginUsername">Tên đăng nhập</label>
+            <input type="text" id="loginUsername" required placeholder="VD: minhanh" />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Mật khẩu</label>
+            <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu..." />
+          </div>
+          <p id="loginError" class="form-error hidden"></p>
+          <button type="submit" class="btn btn-primary full-width">Đăng nhập</button>
+
+          <fieldset class="demo-accounts-box">
+            <legend>Đăng nhập nhanh (Tài khoản mẫu)</legend>
+            <div class="quick-login-grid">
+              <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="minhanh">👤 Minh Anh (Người đăng)</button>
+              <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="hoangnam">👤 Hoàng Nam (Bạn bè)</button>
+              <button type="button" class="btn btn-outline btn-xs quick-login-btn" data-user="mod_thayhung">🛡️ Thầy Hùng (Kiểm duyệt)</button>
+            </div>
+          </fieldset>
+        </form>
+
+        <!-- Form Đăng ký -->
+        <form id="registerForm" class="stack-form hidden">
+          <div class="form-group">
+            <label for="regFullName">Họ và tên</label>
+            <input type="text" id="regFullName" required placeholder="VD: Trần Thị Lan" />
+          </div>
+          <div class="form-group">
+            <label for="regUsername">Tên đăng nhập</label>
+            <input type="text" id="regUsername" required minlength="3" placeholder="VD: tranlan" />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" required placeholder="lan@student.edu.vn" />
+          </div>
+          <div class="form-group">
+            <label for="regMajor">Chuyên ngành</label>
+            <input type="text" id="regMajor" value="Công nghệ thông tin" />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Mật khẩu</label>
+            <input type="password" id="regPassword" required minlength="4" placeholder="Tối thiểu 4 ký tự" />
+          </div>
+          <p id="registerError" class="form-error hidden"></p>
+          <button type="submit" class="btn btn-primary full-width">Tạo tài khoản mới</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tạo / Chỉnh sửa Bài thảo luận -->
+  <div id="postModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+    <div class="modal-backdrop" data-close-modal="postModal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="postModalTitle">Tạo bài thảo luận mới</h2>
+        <button class="btn-icon" data-close-modal="postModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="postForm" class="modal-body stack-form">
+        <input type="hidden" id="editPostId" />
+        <div class="form-group">
+          <label for="postTitle">Tiêu đề bài thảo luận *</label>
+          <input type="text" id="postTitle" required placeholder="VD: Làm sao phân biệt Flexbox và CSS Grid khi chia layout?" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="postTopic">Chủ đề *</label>
+            <select id="postTopic" required>
+              <option value="HTML & Form">HTML & Form</option>
+              <option value="CSS & Responsive">CSS & Responsive</option>
+              <option value="JavaScript & DOM">JavaScript & DOM</option>
+              <option value="LocalStorage & API">LocalStorage & API</option>
+              <option value="Hỏi đáp Đồ án">Hỏi đáp Đồ án</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="postScope">Phạm vi hiển thị *</label>
+            <select id="postScope" required>
+              <option value="public">🌐 Public (Mọi người)</option>
+              <option value="friends">👥 Friends (Chỉ bạn bè)</option>
+              <option value="only_me">🔒 Only Me (Chỉ mình tôi)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="postContent">Nội dung chi tiết *</label>
+          <textarea id="postContent" rows="5" required placeholder="Mô tả câu hỏi, đoạn code hoặc lời giải của bạn..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="postMediaType">Đính kèm Media (Tùy chọn)</label>
+            <select id="postMediaType">
+              <option value="none">Không đính kèm</option>
+              <option value="image">Hình ảnh (URL)</option>
+              <option value="video">Video MP4 / YouTube Embed (URL)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="postMediaUrl">Liên kết ảnh / video</label>
+            <input type="url" id="postMediaUrl" placeholder="https://..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="postModal">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="btnSavePost">Đăng bài thảo luận</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Chia sẻ Tài liệu -->
+  <div id="resourceModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resourceModalTitle">
+    <div class="modal-backdrop" data-close-modal="resourceModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="resourceModalTitle">Chia sẻ tài liệu học tập</h2>
+        <button class="btn-icon" data-close-modal="resourceModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="resourceForm" class="modal-body stack-form">
+        <div class="form-group">
+          <label for="resTitle">Tên tài liệu *</label>
+          <input type="text" id="resTitle" required placeholder="VD: Slide DOM & Event nâng cao" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="resTopic">Chủ đề *</label>
+            <select id="resTopic" required>
+              <option value="HTML & Form">HTML & Form</option>
+              <option value="CSS & Responsive">CSS & Responsive</option>
+              <option value="JavaScript & DOM">JavaScript & DOM</option>
+              <option value="LocalStorage & API">LocalStorage & API</option>
+              <option value="Hỏi đáp Đồ án">Hỏi đáp Đồ án</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="resType">Định dạng *</label>
+            <select id="resType" required>
+              <option value="PDF">PDF</option>
+              <option value="Slide">Slide</option>
+              <option value="Code">Code</option>
+              <option value="Video">Video</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="resScope">Phạm vi chia sẻ *</label>
+          <select id="resScope" required>
+            <option value="public">🌐 Public (Công khai)</option>
+            <option value="friends">👥 Friends (Bạn bè)</option>
+            <option value="only_me">🔒 Only Me (Riêng tư)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="resUrl">Đường dẫn tài liệu (URL / Đường dẫn học liệu) *</label>
+          <input type="text" id="resUrl" required placeholder="https://... hoặc D:\Study\Lập trình mạng\..." />
+        </div>
+        <div class="form-group">
+          <label for="resDesc">Mô tả tóm tắt *</label>
+          <textarea id="resDesc" rows="3" required placeholder="Tài liệu này giúp ích gì cho người học?"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="resourceModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Chia sẻ tài liệu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Xem chi tiết Tài liệu -->
+  <div id="viewResourceModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="viewResourceTitle">
+    <div class="modal-backdrop" data-close-modal="viewResourceModal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="viewResourceTitle">Chi tiết tài liệu</h2>
+        <button class="btn-icon" data-close-modal="viewResourceModal" aria-label="Đóng">✕</button>
+      </div>
+      <div id="viewResourceBody" class="modal-body">
+        <!-- Render động -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Báo cáo nội dung không phù hợp -->
+  <div id="reportModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="modal-backdrop" data-close-modal="reportModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="reportModalTitle">🚩 Báo cáo nội dung không phù hợp</h2>
+        <button class="btn-icon" data-close-modal="reportModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="reportForm" class="modal-body stack-form">
+        <input type="hidden" id="reportTargetType" />
+        <input type="hidden" id="reportTargetId" />
+        <p id="reportTargetPreview" class="preview-quote"></p>
+        <div class="form-group">
+          <label for="reportReason">Lý do báo cáo *</label>
+          <select id="reportReason" required>
+            <option value="Spam / Quảng cáo">Spam / Quảng cáo</option>
+            <option value="Ngôn từ thiếu chuẩn mực">Ngôn từ thiếu chuẩn mực</option>
+            <option value="Thông tin sai lệch kiến thức">Thông tin sai lệch kiến thức</option>
+            <option value="Liên kết độc hại / Vi phạm bản quyền">Liên kết độc hại / Vi phạm bản quyền</option>
+            <option value="Nội dung không liên quan học tập">Nội dung không liên quan học tập</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="reportNote">Mô tả thêm (Tùy chọn)</label>
+          <textarea id="reportNote" rows="3" placeholder="Cung cấp thêm chi tiết giúp kiểm duyệt viên xử lý nhanh hơn..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="reportModal">Hủy</button>
+          <button type="submit" class="btn btn-danger">Gửi báo cáo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Chia sẻ tài liệu cho bạn bè -->
+  <div id="shareToFriendModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="shareToFriendModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2>📤 Gửi tài liệu cho bạn bè</h2>
+        <button class="btn-icon" data-close-modal="shareToFriendModal" aria-label="Đóng">✕</button>
+      </div>
+      <div id="shareToFriendBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast thông báo -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Nạp các module JavaScript thuần theo đúng thứ tự phụ thuộc -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
